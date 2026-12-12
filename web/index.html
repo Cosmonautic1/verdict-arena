@@ -818,6 +818,7 @@ document.getElementById("mnext").addEventListener("click",function(){
 document.getElementById("macts").addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b)return; act(b.dataset.act);
 });
+function $id(x){return document.getElementById(x);} /* v25 hotfix: global helper - the delegator (line 845) called the card-engine-local $id and every outer-page data-act button died on ReferenceError */
 /* v25: copyFlash - one-line feedback on any copy button; honors prefers-reduced-motion */
 function copyFlash(btn,text){
   var label=btn.textContent, done=btn.getAttribute("data-copied")?btn.getAttribute("data-copied"):"COPIED";
@@ -864,6 +865,9 @@ document.addEventListener("click",function(ev){
 
 function renderModalLive(){
   var el=document.getElementById("mbody"); if(!openTile)return;
+  /* Emil bug 'publish a prediction hops back': the 2s poll wiped the
+     act-guess/claim form. Forms own the deck body until closed. */
+  if(document.getElementById("gform")||document.getElementById("cform"))return;
   if(openTile==="LIVE")el.innerHTML=feedPane(S.history.slice(-30).reverse(),"live records")+kvPane();
   if(openTile==="SCOREBOARD")el.innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-20).reverse(),"settlements");
   if(openTile==="TREND")renderModalTrend(el);
