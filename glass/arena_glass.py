@@ -486,11 +486,11 @@ class GlassHandler(BaseHTTPRequestHandler):
         payload = text.strip()
         if not payload:
             return self._json(400, {"ok": False, "error": empty_err})
-        # GLM 5.4 M1: frame-injection guard -- control chars must not reach
-        # the engine channel (a CR/LF could forge a new ARENA- frame).
-        payload = "".join(ch for ch in payload
-                          if ch in "\t" or ord(ch) >= 32).strip()
-        if not payload:
+        # GLM 5.4 M1 + Omega parity verdict (#4 verbatim): frames with control
+        # chars are REJECTED outright -- anything that passes stays byte-exact.
+        # (Stripping would normalize an accepted frame, which the contract
+        # forbids; rejection preserves verbatim end-to-end.)
+        if any(1 <= ord(ch) < 32 for ch in payload if ch != "\t"):
             return self._json(400, {"ok": False,
                                     "error": "control characters not accepted"})
         if len(payload) > PAYLOAD_CAP:
