@@ -1,5 +1,5 @@
-/* arena sw v25, cache arena-shell-v26, transport only */
-const CACHE = "arena-shell-v26"; /* v25: function buttons pass - row verify/copy-sha/settle-view, empty-state CTAs, banner CTA, copy-library, copy flash */ /* v24: per-asset install, offline navigation fallback, brier ribbon shell */
+/* arena sw v27, cache arena-shell-v27, transport only */
+const CACHE = "arena-shell-v27"; /* v27 bughunt pass: copy/share wiring, inline deck buttons on every deck, honest deck loading. */ /* v25: function buttons pass - row verify/copy-sha/settle-view, empty-state CTAs, banner CTA, copy-library, copy flash */ /* v24: per-asset install, offline navigation fallback, brier ribbon shell */
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./banner.png"];
 const LIVE = ["/events", "/healthz", "/health", "/claim", "/guess"];
 

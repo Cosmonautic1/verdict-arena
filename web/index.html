@@ -622,11 +622,13 @@ function bootBackfill(){
       renderTrend();
       S.note="";
       renderAll();
+      if(modal.classList.contains("on")&&(openTile==="LIVE"||openTile==="SCOREBOARD"||openTile==="TREND"||openTile==="PROVENANCE"||openTile==="ARCHIVE"))renderModalLive(); /* v27 FIX 3: refresh the open deck the moment backfill lands */
     }
   }).catch(function(){
     /* offline cold start: read back the receipts this page actually wrote */
     try{var m=loadReceipts();if(m&&m.length){parseMirror(m);}}catch(e){}
     renderAll();
+    if(modal.classList.contains("on")&&(openTile==="LIVE"||openTile==="SCOREBOARD"||openTile==="TREND"||openTile==="PROVENANCE"||openTile==="ARCHIVE"))renderModalLive(); /* v27 FIX 3: offline cold start keeps the open deck honest */
   }).then(function(){bootPending=false;},function(){bootPending=false;}
   );
 }
@@ -704,44 +706,44 @@ loadAtoms();
 /* ============ MODAL: slides + actions + live pane ============ */
 var DECKS={
   LIVE:{title:"LIVE EVENTS",slides:[
-    {h:"Nothing is staged",p:"Every line arrived over the wire at its own timestamp. The dashboard reads a mirror and shows what is there - it interprets, it never invents."},
-    {h:"The rhythm",p:"A prediction is published <b>before</b> the outcome exists. When the question's own timestamp arrives, the outcome is read <b>once</b>, and the miss is scored."},
-    {h:"Live now",p:"Press <b>SHOW LIVE DATA</b> below to see the raw stream. If nothing new has happened, it shows an honest empty state - nothing is faked."}],
+    {h:"Nothing is staged",p:"Every line arrived over the wire at its own timestamp. The dashboard reads a mirror and shows what is there - it interprets, it never invents. {{ACT:SEE THE LIVE RECORDS|live-data}}"},
+    {h:"The rhythm",p:"A prediction is published <b>before</b> the outcome exists. When the question's own timestamp arrives, the outcome is read <b>once</b>, and the miss is scored. {{ACT:PUBLISH A PREDICTION|act-guess}}"},
+    {h:"Live now",p:"Press <b>SHOW LIVE DATA</b> below to see the raw stream. If nothing new has happened, it shows an honest empty state - nothing is faked. {{ACT:SEE THE LIVE RECORDS|live-data}}"}],
     acts:[["SHOW LIVE DATA","live-data"],["PUBLISH A PREDICTION","act-guess"]]},
   SCOREBOARD:{title:"SCOREBOARD",slides:[
-    {h:"Score of wrong guesses",p:"MEAN SCORE is the squared distance between each published probability and the real outcome. Lower is sharper; <b>0.25 is a coin flip</b>, 0 is perfect."},
-    {h:"A streak is never prettier than its N",p:"The streak counts consecutive correct settlements <b>in order</b> and stops at the first miss. SETTLED shows the sample size - both always visible."},
-    {h:"Rendered, not claimed",p:"Computed <b>client-side from settled records</b> - the same rows you can read in LIVE EVENTS. Recompute it yourself."}],
+    {h:"Score of wrong guesses",p:"MEAN SCORE is the squared distance between each published probability and the real outcome. Lower is sharper; <b>0.25 is a coin flip</b>, 0 is perfect. {{ACT:SHOW SETTLEMENTS|live-settles}}"},
+    {h:"A streak is never prettier than its N",p:"The streak counts consecutive correct settlements <b>in order</b> and stops at the first miss. SETTLED shows the sample size - both always visible. {{ACT:SHOW SETTLEMENTS|live-settles}}"},
+    {h:"Rendered, not claimed",p:"Computed <b>client-side from settled records</b> - the same rows you can read in LIVE EVENTS. Recompute it yourself. {{ACT:SHOW SETTLEMENTS|live-settles}}"}],
     acts:[["SHOW SETTLEMENTS","live-settles"]]},
   PREDICTS:{title:"OPEN PREDICTIONS",slides:[
     {h:"Before the answer",p:"A prediction is a probability bound to a <b>future timestamp</b>. Until that timestamp arrives, no one - not even the author - can change it."},
-    {h:"Once each",p:"Every genuinely new open prediction is emitted <b>exactly once</b>, keyed by timestamp plus content fingerprint. Reloads never re-mint it."},
-    {h:"You can join",p:"Press <b>PUBLISH A PREDICTION</b> to put your own probability on record in the same format the arena settles by."}],
+    {h:"Once each",p:"Every genuinely new open prediction is emitted <b>exactly once</b>, keyed by timestamp plus content fingerprint. Reloads never re-mint it. {{ACT:SHOW OPEN PREDICTIONS|live-preds}}"},
+    {h:"You can join",p:"Press <b>PUBLISH A PREDICTION</b> to put your own probability on record in the same format the arena settles by. {{ACT:PUBLISH A PREDICTION|act-guess}}"}],
     acts:[["SHOW OPEN PREDICTIONS","live-preds"],["PUBLISH A PREDICTION","act-guess"]]},
   SETTLES:{title:"SETTLEMENTS",slides:[
-    {h:"Answered once",p:"Settlement happens when the event's <b>own timestamp arrives</b>, and the outcome is read from the world exactly once - never from opinion."},
+    {h:"Answered once",p:"Settlement happens when the event's <b>own timestamp arrives</b>, and the outcome is read from the world exactly once - never from opinion. {{ACT:SHOW SETTLEMENTS|live-settles}}"},
     {h:"Nothing fabricated",p:"A settlement row only exists if a real outcome was fetched. If data is missing, the row stays absent - an <b>honest gap</b>."},
-    {h:"The miss is measured",p:"Every settled prediction is scored: the squared distance between what was published and what happened. <b>Wrong guesses are never hidden.</b>"}],
+    {h:"The miss is measured",p:"Every settled prediction is scored: the squared distance between what was published and what happened. <b>Wrong guesses are never hidden.</b> {{ACT:SHOW SETTLEMENTS|live-settles}}"}],
     acts:[["SHOW SETTLEMENTS","live-settles"]]},
   VERIFY:{title:"VERIFY",slides:[
-    {h:"Publish",p:"Type any honest prediction. It is relayed <b>verbatim</b> - the glass judges nothing, it only carries what you wrote."},
+    {h:"Publish",p:"Type any honest prediction. It is relayed <b>verbatim</b> - the glass judges nothing, it only carries what you wrote. {{ACT:PUBLISH A PREDICTION|act-guess}}"},
     {h:"Fingerprint",p:"Each submitted claim returns a <b>claim id</b> and a <b>fingerprint</b>: the content of your words, hashed. The same words always produce the same print."},
-    {h:"Recompute",p:"Every verdict keeps its inputs public: the published number, the settled outcome, the raw records. Anyone can <b>recompute the score by hand</b>."}],
+    {h:"Recompute",p:"Every verdict keeps its inputs public: the published number, the settled outcome, the raw records. Anyone can <b>recompute the score by hand</b>. {{ACT:POST A CLAIM|act-claim}}"}],
     acts:[["PUBLISH A PREDICTION","act-guess"],["POST A CLAIM","act-claim"]]},
   ATOMS:{title:"ATOMS LIB",slides:[
-    {h:"The library",p:"The records and rules live as a checksummed body of atoms - <b>read-only</b> through the talk door."},
+    {h:"The library",p:"The records and rules live as a checksummed body of atoms - <b>read-only</b> through the talk door. {{ACT:SHOW THE LIBRARY|live-atoms}}"},
     {h:"Checksum on the wall",p:"A <b>sha16</b> fingerprint of the whole body is shown beside it. If a single atom changed, the wall would change with it."},
-    {h:"Compare eyes, not trust",p:"The browser shows <b>its own computed value</b> of the fingerprint, so you can recompute and agree rather than take it on faith."}],
+    {h:"Compare eyes, not trust",p:"The browser shows <b>its own computed value</b> of the fingerprint, so you can recompute and agree rather than take it on faith. {{ACT:SHOW THE LIBRARY|live-atoms}}"}],
     acts:[["SHOW THE LIBRARY","live-atoms"]]},
   FEED:{title:"FEED HEALTH",slides:[
-    {h:"High-water mark",p:"The feed keeps a <b>HWM</b> - a bookmark of what you have already read. Nothing is missed; nothing is repeated."},
+    {h:"High-water mark",p:"The feed keeps a <b>HWM</b> - a bookmark of what you have already read. Nothing is missed; nothing is repeated. {{ACT:SEE THE FEED BOOKMARK|live-feed}}"},
     {h:"Raw kept",p:"Lines that cannot be parsed are kept <b>verbatim</b>. They are shown, never silently repaired, and never dropped."},
-    {h:"Telemetry only",p:"This tile measures the transport: reading age and latency. <b>It measures the glass's veins, never a verdict.</b>"}],
+    {h:"Telemetry only",p:"This tile measures the transport: reading age and latency. <b>It measures the glass's veins, never a verdict.</b> {{ACT:SHOW FEED HEALTH|live-feed}}"}],
     acts:[["SHOW FEED HEALTH","live-feed"]]},
   RECEIPTS:{title:"RECEIPTS",slides:[
-    {h:"Stamped",p:"Every event can be stamped with a <b>ledger checksum</b> - a receipt that it really happened, tied to the content."},
+    {h:"Stamped",p:"Every event can be stamped with a <b>ledger checksum</b> - a receipt that it really happened, tied to the content. {{ACT:SHOW RECEIPTS|live-receipts}}"},
     {h:"Offline earns",p:"If the network dies, what was already received is kept as receipts and <b>replayed when it lives again</b>."},
-    {h:"Nothing faked",p:"A receipt is never manufactured to fill a gap. An empty archive is an <b>honest</b> archive."}],
+    {h:"Nothing faked",p:"A receipt is never manufactured to fill a gap. An empty archive is an <b>honest</b> archive. {{ACT:SHOW RECEIPTS|live-receipts}}"}],
     acts:[["SHOW RECEIPTS","live-receipts"]]},
   HOW:{title:"HOW IT WORKS",slides:[
     {h:"The one-liner",p:"<b>Misses are measured.</b> A probability is published before the answer exists, settled when the timestamp arrives, and the honest squared distance is stamped for everyone. {{ACT:SEE THE LIVE RECORDS|live-data}}"},
@@ -750,19 +752,19 @@ var DECKS={
     {h:"Cursors and caps",p:"The feed is read with a <b>cursor</b>: a bookmark (high-water mark) of the last line already seen, so nothing is read twice and nothing is skipped. Records are served in <b>capped windows</b> - a pane shows the newest slice, the rest stays in the archive. That is why notes sometimes say a view was trimmed. {{ACT:SEE THE FEED BOOKMARK|live-feed}} {{ACT:SHOW THE ARCHIVE|live-archive}}"}],
     acts:[["SHOW THE RECORD TYPES","live-tax"]]},
   TREND:{title:"ACCURACY TREND",slides:[
-    {h:"The score curve",p:"Every settlement carries an <b>honest distance</b>. The curve is the last settled scores in order - no smoothing, no cherry-picking window."},
+    {h:"The score curve",p:"Every settlement carries an <b>honest distance</b>. The curve is the last settled scores in order - no smoothing, no cherry-picking window. {{ACT:SHOW SETTLEMENTS|live-settles}}"},
     {h:"Lower is sharper",p:"The mean sits beside it. A <b>coin flip scores 0.25</b>; being right with confidence lands near zero. The streak is never prettier than its N."},
-    {h:"Derived in the open",p:"This curve is computed <b>client-side from the settled records</b> - recompute it yourself from LIVE."}],
+    {h:"Derived in the open",p:"This curve is computed <b>client-side from the settled records</b> - recompute it yourself from LIVE. {{ACT:SHOW SETTLEMENTS|live-settles}}"}],
     acts:[["SHOW SETTLEMENTS","live-settles"]]},
   PROVENANCE:{title:"PROVENANCE",slides:[
-    {h:"Where every number comes from",p:"Each record names its <b>source feed</b> and carries a <b>basis checksum</b> - the fingerprint of the facts it was built from."},
+    {h:"Where every number comes from",p:"Each record names its <b>source feed</b> and carries a <b>basis checksum</b> - the fingerprint of the facts it was built from. {{ACT:SHOW THE TRAIL|live-prov}}"},
     {h:"Synth: none",p:"The records carry the rule in-band: synthetic data is forbidden. <b>An empty gap is preferred over an invented row</b>."},
-    {h:"Lag shown honestly",p:"How long between promise and proof is printed, not hidden. <b>Speed is a claim; lag is a fact.</b>"}],
+    {h:"Lag shown honestly",p:"How long between promise and proof is printed, not hidden. <b>Speed is a claim; lag is a fact.</b> {{ACT:SHOW THE TRAIL|live-prov}}"}],
     acts:[["SHOW THE TRAIL","live-prov"]]},
   ARCHIVE:{title:"ARCHIVE",slides:[
-    {h:"Every line kept",p:"The record is <b>append-only</b>: lines are added with checksums and never silently edited or deleted - a promise becomes a fact you can inspect."},
-    {h:"Export it",p:"Press <b>EXPORT JSON</b> to download the last records and recompute every score offline, with a pen or a script."},
-    {h:"Depth is honesty",p:"The line count is the sample size. A streak is never prettier than its <b>N</b>."}],
+    {h:"Every line kept",p:"The record is <b>append-only</b>: lines are added with checksums and never silently edited or deleted - a promise becomes a fact you can inspect. {{ACT:SHOW RECENT|live-archive}}"},
+    {h:"Export it",p:"Press <b>EXPORT JSON</b> to download the last records and recompute every score offline, with a pen or a script. {{ACT:EXPORT JSON|act-export}}"},
+    {h:"Depth is honesty",p:"The line count is the sample size. A streak is never prettier than its <b>N</b>. {{ACT:SHOW RECENT|live-archive}}"}],
     acts:[["EXPORT JSON","act-export"],["SHOW RECENT","live-archive"]]}
 };
 var openTile=null,slideIdx=0;
@@ -791,7 +793,7 @@ function openModal(t){
   openTile=t; slideIdx=0;
   document.getElementById("mtitle").textContent=DECKS[t].title;
   renderSlide(); renderActs();
-  document.getElementById("mbody").innerHTML="";
+  document.getElementById("mbody").innerHTML='<p class="tag">reading the records...</p>';renderModalLive(); /* v27 FIX 3: deck opened pre-backfill renders history or honest waiting - never silent empty */
   modal.classList.add("on");
 }
 function closeModal(){modal.classList.remove("on");openTile=null;}
@@ -868,8 +870,8 @@ function renderModalLive(){
   /* Emil bug 'publish a prediction hops back': the 2s poll wiped the
      act-guess/claim form. Forms own the deck body until closed. */
   if(document.getElementById("gform")||document.getElementById("cform"))return;
-  if(openTile==="LIVE")el.innerHTML=feedPane(S.history.slice(-30).reverse(),"live records")+kvPane();
-  if(openTile==="SCOREBOARD")el.innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-20).reverse(),"settlements");
+  if(openTile==="LIVE")el.innerHTML=(S.history.length?feedPane(S.history.slice(-30).reverse(),"live records"):'<p class="tag">waiting for the live record - the first lines are still landing...</p>')+kvPane();
+  if(openTile==="SCOREBOARD")el.innerHTML=(S.history.filter(function(e){return classify(e)==="SETTLE";}).length?feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-20).reverse(),"settlements"):'<p class="tag">no settlements on record yet - the record is open.</p>');
   if(openTile==="TREND")renderModalTrend(el);
   if(openTile==="PROVENANCE")act("live-prov");
   if(openTile==="ARCHIVE"){el.innerHTML='<p class="tag">every line kept, append-only - total '+((S.total<0)?"-":S.total)+' on record.</p>'+feedPane(S.history.slice(-40).reverse(),"records");}
@@ -1291,16 +1293,17 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
   function cardEmbedSnippet(){
     var el=$id("ac-embed-code");if(!el)return;
     el.textContent='<iframe src="./?embed=card" style="width:440px;height:580px;border:0;border-radius:16px" title="agent verdict card" loading="lazy"></iframe>';
-    cardRender(); /* fill sha slot once fetched below */
+    cardRender();cardCopyWiring(); /* v27: THE MISSING CALL - renders COPY EMBED + SHARE CARD button row in main AND embed */
   }
   function lastStampedStreak(){
     var a=card.window.filter(function(e){return e.streak_after!==undefined&&e.streak_after!==null;});
     return a.length?Number(a[a.length-1].streak_after):null;
   }
-  function cardCopyWiring(){ /* v25: embed COPY + SHARE buttons next to #ac-embed-code */
+  function cardCopyWiring(){ /* v27 BUGHUNT FIX 1: v25 defined this but no call-site existed - wired below via cardEmbedSnippet (boot+ingest+embed modes) */
     var box=$id("ac-embed-code");if(!box)return;
+    if(box.parentNode&&box.parentNode.querySelector("[data-ac-copyrow]"))return; /* v27 idempotent - cardEmbedSnippet runs on every ingest */
     var row=document.createElement("div");
-    row.style.cssText="display:flex;gap:8px;margin:8px 0 4px 0;flex-wrap:wrap";
+    row.style.cssText="display:flex;gap:8px;margin:8px 0 4px 0;flex-wrap:wrap";row.setAttribute("data-ac-copyrow","1");
     row.innerHTML='<button class="btn-inline" data-copied="COPIED">COPY EMBED</button>'+
       '<button class="btn-inline" data-copied="COPIED">SHARE CARD URL</button>';
     var buttons=row.querySelectorAll("button");
