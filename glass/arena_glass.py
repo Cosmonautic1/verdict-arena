@@ -3,6 +3,7 @@
 # MeTTa-max contract (Emil 2026-11-11 "vi kör"): ALL app logic lives in
 # Omega's atoms. This file is TRANSPORT ONLY: static pane + two proxies.
 # No scoring. No verdicts. No filtering. If judgment appears here, delete it.
+import hashlib
 import json
 import os
 import shlex
@@ -47,6 +48,11 @@ RATE_MAX_GET = 300              # GET budget for exec-heavy routes (/events,
                                 # many viewers at 2s polls, tight enough to
                                 # stop exec-storm floods (audit P1-2)
 RATE_WINDOW = 60.0
+# Omega's paranoid-pass hardening: if set, every glass-forwarded frame to the
+# talk channel carries {"origin":"arena-glass-public","sig":hmac16} computed
+# over (secret|frame) - her runtime can provenance-verify the glass as the
+# true source and route public claims to an observation-only lane.
+ORIGIN_SECRET = os.environ.get("ARENA_ORIGIN_SECRET", "")
 EXEC_SEM = threading.BoundedSemaphore(4)  # cap concurrent docker execs (C1)
 # Security headers applied to every response (public Funnel surface).
 SEC_HEADERS = (
@@ -874,7 +880,18 @@ class GlassHandler(BaseHTTPRequestHandler):
             return self._json(413, {"ok": False, "error": cap_err_fmt.format(PAYLOAD_CAP)})
         # forward VERBATIM through the omega-talk channel. One attempt.
         frame = prefix + payload
-        data = json.dumps({"text": frame}).encode("utf-8")
+        # Omega's queued hardening (paranoid pass 2026-12-12): frames forwarded
+        # by the glass carry an UNFORGEABLE origin signature so her runtime can
+        # provenance-verify them and route public claims to an observation-only
+        # lane. The frame TEXT stays byte-verbatim (contract); the tag rides in
+        # the JSON envelope next to it.
+        data_obj = {"text": frame}
+        if ORIGIN_SECRET:
+            sig = hashlib.sha256(
+                (ORIGIN_SECRET + "|" + frame).encode("utf-8")).hexdigest()[:16]
+            data_obj["origin"] = "arena-glass-public"
+            data_obj["sig"] = sig
+        data = json.dumps(data_obj).encode("utf-8")
         req = urllib.request.Request(TALK_URL, data=data,
                                      headers={"Content-Type": "application/json"},
                                      method="POST")
