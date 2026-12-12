@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VERDICT ARENA</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#120b1f">
+<style>
+:root{
+  --bg:#120b1f; --bg2:#1a1030; --panel:#221536; --panel2:#2b1b44;
+  --ink:#e8e0f5; --dim:#8f7fb0; --faint:#5d5178;
+  --blue:#3b82f6; --green:#22c55e; --yellow:#eab308;
+  --lilac:#a78bfa; --grey:#6b7280; --orange:#f97316;
+  --line:#3a2a55; --ok:#22c55e; --warn:#eab308; --bad:#ef4444;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"SF Mono",Consolas,monospace;
+  font-size:14px;line-height:1.45;min-height:100vh}
+canvas#spark{position:fixed;inset:0;z-index:0;opacity:.5;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:14px 12px 60px}
+img.abanner{width:100% !important;display:block !important;max-height:240px;object-fit:cover;
+  filter:drop-shadow(0 0 20px rgba(155,77,212,.5));min-height:200px;border-radius:10px;
+  border:1px solid var(--line);margin-bottom:10px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+h1{font-size:26px;text-shadow:0 0 16px rgba(199,125,255,.8),0 0 40px rgba(255,43,214,.4);letter-spacing:2px;color:var(--ink)}
+h1 .thin{color:var(--dim);font-weight:400}
+.tag{color:var(--faint);font-size:11px}
+#pulse-dot{width:9px;height:9px;border-radius:50%;background:var(--grey);display:inline-block;vertical-align:middle;margin-left:8px}
+#pulse-dot.up{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.pulse-tag{font-size:10px}
+
+/* chips */
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;
+  letter-spacing:1px;border:1px solid;margin-left:auto}
+.c-PREDICT{color:var(--blue);border-color:var(--blue);background:#3b82f61a}
+.c-SETTLE{color:var(--green);border-color:var(--green);background:#22c55e1a}
+.c-GATE{color:var(--yellow);border-color:var(--yellow);background:#eab3081a}
+.c-RECEIPT{color:var(--lilac);border-color:var(--lilac);background:#a78bfa1a}
+.c-SYNC{color:var(--grey);border-color:var(--grey);background:#6b72801a}
+.c-DELTA{color:var(--orange);border-color:var(--orange);background:#f973161a}
+.c-raw,.c-preview{color:var(--grey);border-color:var(--grey);background:#6b728014}
+
+/* bento grid */
+.bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(120px,auto);gap:10px;margin-top:14px}
+.tile{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);
+  border-radius:10px;padding:12px;cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .12s,box-shadow .12s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(155,77,212,.25);border-color:var(--lilac)}
+.tile h3{font-size:12px;letter-spacing:1px;color:var(--lilac);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tile h3 .k{color:var(--faint);font-size:9px;white-space:nowrap}
+.tile .body{margin-top:8px;max-height:120px;overflow:hidden}
+.tile .hint{position:absolute;bottom:8px;right:10px;color:var(--faint);font-size:9px;opacity:0;transition:opacity .12s}
+.tile:hover .hint{opacity:1}
+.t-wide{grid-column:span 2;grid-row:span 2}
+.t-wide .body{max-height:280px}
+.t-two{grid-column:span 2}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv .stat{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:8px}
+.kv .k{color:var(--faint);font-size:9px;letter-spacing:1px}
+.kv .v{font-size:19px;font-weight:700;margin-top:2px;color:var(--ink)}
+.v.good{color:var(--ok)} .v.bad{color:var(--bad)}
+
+/* event rows */
+.ev{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;margin-bottom:6px;font-size:12px}
+.ev .top{display:flex;align-items:center;gap:8px}
+.ev .ts{color:var(--faint);font-size:10px;margin-right:auto}
+.ev .desc{color:var(--dim);font-size:11px;margin:2px 0 4px;font-style:italic}
+.ev pre{white-space:pre-wrap;word-break:break-all;color:var(--ink);font-size:11px}
+.mono{font-family:inherit}
+.empty{color:var(--dim);border:1px dashed var(--line);border-radius:8px;
+  padding:14px;text-align:center;font-size:12px}
+.empty .big{display:block;color:var(--faint);font-size:14px;margin-bottom:4px}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:60;display:none;background:rgba(10,5,20,.86);backdrop-filter:blur(6px)}
+#modal.on{display:flex;align-items:center;justify-content:center}
+.mpanel{width:min(880px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(160deg,var(--panel),var(--bg2));
+  border:1px solid var(--lilac);border-radius:14px;padding:18px;box-shadow:0 0 60px rgba(155,77,212,.35)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.mhead h2{font-size:18px;color:var(--ink);letter-spacing:1px;text-shadow:0 0 12px rgba(199,125,255,.6)}
+.mclose{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:4px 10px;cursor:pointer}
+.mclose:hover{color:var(--ink);border-color:var(--lilac)}
+/* slides */
+.slides{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:190px;background:rgba(0,0,0,.25)}
+.slide{display:none;padding:22px 20px 16px}
+.slide.on{display:block}
+.slide h4{font-size:15px;color:var(--lilac);margin-bottom:8px;letter-spacing:1px}
+.slide p{color:var(--ink);font-size:13px;line-height:1.6}
+.slide p b{color:var(--lilac)}
+.snav{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.snav button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:5px 12px;cursor:pointer}
+.snav button:hover{color:var(--ink);border-color:var(--lilac)}
+.dots{display:flex;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);cursor:pointer}
+.dot.on{background:var(--lilac);box-shadow:0 0 6px var(--lilac)}
+/* buttons + body */
+.macts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:rgba(155,77,212,.15);border:1px solid var(--lilac);color:var(--ink);border-radius:8px;
+  padding:7px 14px;cursor:pointer;font-family:inherit;font-size:12px;letter-spacing:1px}
+.btn:hover{background:rgba(155,77,212,.3);box-shadow:0 0 12px rgba(155,77,212,.4)}
+.btn.alt{border-color:var(--line);color:var(--dim);background:var(--panel)}
+.btn.go{border-color:var(--ok);background:rgba(34,197,94,.12)}
+.btn.go:hover{background:rgba(34,197,94,.25);box-shadow:0 0 12px rgba(34,197,94,.3)}
+.mbody{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+/* FULL VIEW overlay: same page, close-able */
+#fullview{position:fixed;inset:0;z-index:70;display:none;background:rgba(7,4,16,.98);overflow:auto;padding:16px 16px 40px}
+#fullview.on{display:block}
+.fvwrap{position:relative;z-index:1;max-width:900px;margin:0 auto}
+.fvhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fvhead h1{font-size:22px}
+.fvstat{color:var(--dim);font-size:11px}
+.fvsec{color:var(--lilac);font-size:13px;letter-spacing:1px;margin:16px 0 6px}
+.subbody{max-height:240px;overflow:auto}
+form.guess{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+form.guess input{flex:1;min-width:200px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:8px 10px;font-family:inherit}
+.atomline{font-size:11px;color:var(--dim);word-break:break-all;padding:2px 0;border-bottom:1px dotted var(--line)}
+/* ===== AGENT CARD (hero) ===== */
+.agentcard{position:relative;margin-top:12px;border-radius:16px;padding:1px;
+  background:linear-gradient(140deg,rgba(155,77,212,.9),rgba(255,43,214,.55),rgba(59,130,246,.4),rgba(155,77,212,.9));
+  background-size:300% 300%;animation:acflow 9s ease infinite;overflow:hidden}
+@keyframes acflow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.ac-inner{position:relative;background:linear-gradient(160deg,#160d26,#0f0a1c 55%,#1a0f2e);
+  border-radius:15px;padding:18px 18px 14px;overflow:hidden}
+.ac-bolts{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.55}
+.ac-inner>*:not(.ac-bolts){position:relative;z-index:1}
+.ac-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ac-aura{--acdeg:0deg;position:relative;width:92px;height:92px;flex:0 0 92px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center}
+.ac-aura::before{content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:conic-gradient(from var(--acdeg),rgba(199,125,255,0) 0%,#c77dff 18%,#ff2bd6 32%,rgba(59,130,246,.8) 45%,rgba(199,125,255,0) 60%);
+  filter:blur(6px);animation:acspin 4.5s linear infinite}
+@keyframes acspin{to{--acdeg:360deg}}
+.ac-aura::after{content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:conic-gradient(from calc(var(--acdeg) + 180deg),rgba(255,43,214,0) 0%,#ff2bd6 25%,rgba(199,125,255,.7) 40%,rgba(255,43,214,0) 65%);
+  filter:blur(10px);opacity:.75;animation:acspin 3.2s reverse linear infinite}
+.ac-orb{position:relative;z-index:2;background:radial-gradient(circle at 32% 28%,#3c1f60,#120b1f 70%);
+  border:1px solid rgba(199,125,255,.55);width:74px;height:74px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(155,77,212,.55),inset 0 0 18px rgba(255,43,214,.25)}
+.ac-name{font-size:22px;letter-spacing:3px;color:var(--ink);
+  text-shadow:0 0 16px rgba(199,125,255,.9),0 0 38px rgba(255,43,214,.45)}
+.ac-name .thin{color:var(--dim);font-weight:400}
+.ac-sub{color:var(--faint);font-size:11px;letter-spacing:1px;margin-top:3px}
+.ac-live{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(34,197,94,.45);
+  color:var(--ok);background:rgba(34,197,94,.08);border-radius:999px;padding:3px 10px;font-size:10px;letter-spacing:2px}
+.ac-live .dot{width:7px;height:7px;border-radius:50%;background:var(--grey)}
+.ac-live.up .dot{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:acpulse 1.6s ease-in-out infinite}
+@keyframes acpulse{0%,100%{opacity:1}50%{opacity:.45}}
+.ac-live.down{border-color:rgba(239,68,68,.45);color:var(--bad);background:rgba(239,68,68,.08)}
+.ac-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.ac-stats .k{color:var(--faint);font-size:9px;letter-spacing:2px}
+.ac-stats .v{font-size:24px;font-weight:700;margin-top:2px;color:var(--ink);text-shadow:0 0 12px rgba(199,125,255,.35)}
+.ac-stats .u{font-size:15px;color:var(--dim);font-weight:400}
+.ac-stats .v.good{color:var(--ok)} .ac-stats .v.bad{color:var(--bad)}
+.ac-subv{color:var(--faint);font-size:9px;margin-top:2px;letter-spacing:.5px}
+/* brier ribbon: one segment per scored settle; hue = (p-y)^2 encoded as color, height repeats it for colorblind readers */
+.ac-ribbonwrap{margin-top:14px}
+.ac-ribbonwrap .lbl{display:flex;justify-content:space-between;font-size:9px;color:var(--faint);letter-spacing:1px;margin-bottom:4px}
+#ac-ribbon{width:100%;height:34px;display:block;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.ac-empty-note{font-size:9px;color:var(--faint);letter-spacing:1px;text-align:right;margin-top:2px}
+@keyframes acbeat{0%{transform:scale(1)}45%{transform:scale(1.12);box-shadow:0 0 26px rgba(34,197,94,.55)}100%{transform:scale(1)}}
+.agentcard.beat{animation:acbeat .9s ease-in-out 1}
+@keyframes acmiss{0%{filter:none}45%{filter:saturate(.3)}100%{filter:none}}
+.agentcard.miss{animation:acmiss .9s ease-in-out 1}
+@keyframes acflash{0%{text-shadow:none}40%{text-shadow:0 0 16px rgba(74,222,128,.9)}100%{text-shadow:none}}
+#ac-streak.flash{animation:acflash .9s ease 1}
+@media (prefers-reduced-motion: reduce){.agentcard.beat,.agentcard.miss,#ac-streak.flash{animation:none}}
+.ac-bar{margin-top:14px}
+.ac-bar .lbl{display:flex;justify-content:space-between;font-size:9px;color:var(--faint);letter-spacing:1px;margin-bottom:4px}
+.ac-track{height:10px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid var(--line);overflow:hidden}
+.ac-fill{height:100%;width:0%;border-radius:999px;transition:width .8s ease;
+  background:linear-gradient(90deg,#16a34a,#22c55e 70%,#4ade80);box-shadow:0 0 12px rgba(34,197,94,.6)}
+.ac-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;
+  color:var(--faint);font-size:10px;letter-spacing:.5px}
+.ac-foot b{color:var(--dim)}
+.ac-embed{margin-top:10px}
+.ac-embed summary{cursor:pointer;color:var(--dim);font-size:10px;letter-spacing:1px;list-style:none}
+.ac-embed summary::before{content:"+ "}
+.ac-embed summary:hover{color:var(--lilac)}
+.ac-embed pre{margin-top:6px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;font-size:10.5px;color:var(--lilac);white-space:pre-wrap;word-break:break-all;user-select:all}
+.ac-stamp{position:absolute;top:10px;right:12px;z-index:1;font-size:8.5px;color:var(--faint);
+  letter-spacing:2px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:rgba(0,0,0,.3)}
+footer{margin-top:24px;color:var(--faint);font-size:11px;text-align:center}
+a{color:var(--lilac)}
+@media (max-width:720px){
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .ac-stats{grid-template-columns:repeat(2,1fr)}
+  img.abanner{max-height:130px}
+  #ac-ribbon{height:28px}
+  .ac-stats .v{font-size:20px}
+}
+</style>
+</head>
+<body>
+<canvas id="bolts2" style="position:fixed;inset:0;z-index:0;opacity:.6;pointer-events:none"></canvas>
+<canvas id="bgfx" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
+<canvas id="spark"></canvas>
+<div class="wrap">
+<img class="abanner" src="/banner.png" alt="AION">
+<header>
+  <h1>VERDICT <span class="thin">ARENA</span></h1>
+  <span class="tag">wrong guesses never hidden</span>
+  <span id="pulse-dot" title="feed pulse"></span>
+  <span class="tag pulse-tag">feed age <b id="pl-age">-</b> &middot; read <b id="pl-ms">-</b></span>
+  <button class="btn alt" style="margin-left:auto" id="btn-full">FULL VIEW</button>
+</header>
+
+<!-- ============ AGENT CARD (hero, data from live records only) ============ -->
+<section class="agentcard" id="agentcard">
+<div class="ac-inner">
+  <canvas class="ac-bolts" id="ac-bolts"></canvas>
+  <span class="ac-stamp" id="ac-stamp">AGENT CARD</span>
+  <div class="ac-head">
+    <div class="ac-aura"><div class="ac-orb">
+      <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="acg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#c77dff"/><stop offset="1" stop-color="#ff2bd6"/>
+          </linearGradient>
+          <linearGradient id="acg2" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#e0b0ff"/>
+          </linearGradient>
+        </defs>
+        <path d="M24 4 L41 13.5 V34.5 L24 44 L7 34.5 V13.5 Z" fill="none" stroke="url(#acg1)" stroke-width="2.2"/>
+        <path d="M24 10.5 L35.5 17 V29 L24 35.5 L12.5 29 V17 Z" fill="rgba(59,130,246,.14)" stroke="url(#acg2)" stroke-width="1.4"/>
+        <circle cx="24" cy="19.5" r="3.2" fill="#e0b0ff"/>
+        <path d="M17.5 30.5 L24 22.7 L30.5 30.5" fill="none" stroke="#c77dff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div></div>
+    <div class="ac-id">
+      <div class="ac-name">THE <span class="thin">ORACLE</span></div>
+      <div class="ac-sub">a mind that publishes probabilities first and answers later</div>
+      <div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="ac-live" id="ac-live"><span class="dot"></span><span id="ac-live-txt">CONNECTING</span></span>
+        <span class="tag" id="ac-updated">updated &ndash;</span>
+      </div>
+    </div>
+  </div>
+  <div class="ac-stats">
+    <div><div class="k">LIVE BRIER</div><div class="v" id="ac-brier">&ndash;</div>
+      <div class="ac-subv" id="ac-brier-sub">mean squared distance, misses included</div></div>
+    <div><div class="k">STREAK</div><div class="v" id="ac-streak">&ndash;</div>
+      <div class="ac-subv">correct in a row, visible window</div></div>
+    <div><div class="k">SETTLED</div><div class="v" id="ac-settled">&ndash;</div>
+      <div class="ac-subv" id="ac-settled-sub">answers scored once</div></div>
+    <div><div class="k">ACCURACY</div><div class="v" id="ac-acc">&ndash;</div>
+      <div class="ac-subv" id="ac-acc-sub">share of decided verdicts OK</div></div>
+  </div>
+  <div class="ac-ribbonwrap">
+    <div class="lbl"><span>BRIER RIBBON &ndash; hue = (p&minus;y)&sup2;, last 64 settles</span><span id="ac-ribbon-n">&ndash;</span></div>
+    <canvas id="ac-ribbon" height="34"></canvas>
+    <div class="ac-empty-note" id="ac-ribbon-empty">ribbon grows with each answer</div>
+  </div>
+  <div class="ac-bar">
+    <div class="lbl"><span id="ac-ok-lbl">OK &ndash;</span><span id="ac-bad-lbl">NOT-OK &ndash;</span></div>
+    <div class="ac-track"><div class="ac-fill" id="ac-fill"></div></div>
+  </div>
+  <div class="ac-foot">
+    <span>archive lines on record: <b id="ac-lines">&ndash;</b></span>
+    <span>atoms fingerprint (sha16): <b id="ac-sha">&ndash;</b></span>
+    <span>settled events in window: <b id="ac-window">&ndash;</b></span>
+  </div>
+  <details class="ac-embed"><summary>EMBED THIS CARD (your arena, your numbers)</summary>
+    <pre id="ac-embed-code">loading&hellip;</pre>
+  </details>
+</div>
+</section>
+
+<div class="bento">
+  <div class="tile t-wide" data-tile="LIVE">
+    <h3>LIVE EVENTS <span class="k" id="tlive-count">...</span><span class="k">LIVE</span></h3>
+    <div class="body"><div id="tlive"></div></div>
+    <div class="hint">click: slides + actions</div>
+  </div>
+  <div class="tile" data-tile="SCOREBOARD">
+    <h3>SCOREBOARD <span class="k">from records</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">STREAK</div><div class="v" id="sb-streak">-</div></div>
+      <div class="stat"><div class="k">MEAN SCORE</div><div class="v" id="sb-score">-</div></div>
+      <div class="stat"><div class="k">SETTLED</div><div class="v" id="sb-games">-</div></div>
+      <div class="stat"><div class="k">FEED LINES</div><div class="v" id="sb-lines">-</div></div>
+    </div></div>
+    <div class="hint">click for the story</div>
+  </div>
+  <div class="tile" data-tile="PREDICTS">
+    <h3>OPEN PREDICTIONS <span class="k">before the answer</span></h3>
+    <div class="body"><div id="tpred"></div></div>
+    <div class="hint">click to enlarge</div>
+  </div>
+  <div class="tile" data-tile="SETTLES">
+    <h3>SETTLEMENTS <span class="k">answered once</span></h3>
+    <div class="body"><div id="tverd"></div></div>
+    <div class="hint">click to enlarge</div>
+  </div>
+  <div class="tile t-two" data-tile="VERIFY">
+    <h3>VERIFY <span class="k">publish + recompute</span></h3>
+    <div class="body"><p class="tag">Post a prediction of your own. It is relayed verbatim, receipts are stamped, and every score can be recomputed by anyone with a pen.</p></div>
+    <div class="hint">click to act</div>
+  </div>
+  <div class="tile" data-tile="ATOMS">
+    <h3>ATOMS LIB <span class="k">checksummed + read-only</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">LIB LINES</div><div class="v" id="tatoms-count">-</div></div>
+      <div class="stat"><div class="k">SHA16</div><div class="v" style="font-size:10px" id="tatoms-sha">-</div></div>
+    </div></div>
+    <div class="hint">click for the library</div>
+  </div>
+  <div class="tile" data-tile="FEED">
+    <h3>FEED HEALTH <span class="k">transport only</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">HWM</div><div class="v" id="fh-hwm">-</div></div>
+      <div class="stat"><div class="k">BATCH</div><div class="v" id="fh-count">-</div></div>
+      <div class="stat"><div class="k">RAW KEPT</div><div class="v" id="fh-raw">-</div></div>
+      <div class="stat"><div class="k">TOTAL</div><div class="v" id="fh-total">-</div></div>
+    </div></div>
+    <div class="hint">click to enlarge</div>
+  </div>
+  <div class="tile" data-tile="RECEIPTS">
+    <h3>RECEIPTS <span class="k">earned when offline</span></h3>
+    <div class="body"><p class="tag">Every delivered line is stamped. When the network dies, what was received is kept and replayed - a receipt is never manufactured.</p></div>
+    <div class="hint">click to open</div>
+  </div>
+  <div class="tile" data-tile="HOW">
+    <h3>HOW IT WORKS <span class="k">plain words</span></h3>
+    <div class="body"><p class="tag">Publish a probability before the answer exists. The question's own timestamp settles it once. The honest distance is stamped for everyone.</p></div>
+    <div class="hint">click for the deck</div>
+  </div>
+  <div class="tile" data-tile="TREND">
+    <h3>ACCURACY TREND <span class="k">last score curve</span></h3>
+    <div class="body"><canvas id="trendcv" width="220" height="54" style="width:100%;height:54px"></canvas>
+    <p class="tag">mean <b id="trendmean">-</b> &middot; last <b id="trendlast">-</b> &middot; n <b id="trendn">-</b></p></div>
+    <div class="hint">click for the curve</div>
+  </div>
+  <div class="tile" data-tile="PROVENANCE">
+    <h3>PROVENANCE <span class="k">where numbers come from</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">SOURCE</div><div class="v" style="font-size:10px" id="tpsrc">-</div></div>
+      <div class="stat"><div class="k">SYNTH</div><div class="v" id="tpsynth">-</div></div>
+      <div class="stat"><div class="k">BASIS</div><div class="v" style="font-size:10px" id="tpbasis">-</div></div>
+      <div class="stat"><div class="k">LAG</div><div class="v" style="font-size:10px" id="tplag">-</div></div>
+    </div></div>
+    <div class="hint">click for the trail</div>
+  </div>
+  <div class="tile" data-tile="ARCHIVE">
+    <h3>ARCHIVE <span class="k">every line kept</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">LINES ON RECORD</div><div class="v" id="tarch">-</div></div>
+      <div class="stat"><div class="k">EXPORT</div><div class="v" style="font-size:10px;color:var(--lilac)">JSON &darr;</div></div>
+    </div></div>
+    <div class="hint">click to export history</div>
+  </div>
+</div>
+
+<p class="tag" id="sb-note" style="margin-top:10px"></p>
+<footer>transport only &middot; logic lives in the atoms &middot; no logic in the glass &middot; arena_shell_v24</footer>
+</div>
+
+<!-- FULL VIEW overlay (same page, always has a way back) -->
+<div id="fullview"><div class="fvwrap">
+  <div class="fvhead">
+    <h1>VERDICT ARENA - FULL VIEW</h1>
+    <span class="fvstat" id="fv-stat"></span>
+    <button class="btn" style="margin-left:auto" id="fv-close">&larr; BACK TO DASHBOARD</button>
+  </div>
+  <div class="fvstat" id="fv-note"></div>
+  <div class="fvsec">SETTLED (newest first)</div>
+  <div id="fv-settles"></div>
+  <div class="fvsec">OPEN PREDICTIONS</div>
+  <div id="fv-preds"></div>
+  <div class="fvsec">ALL RECORDS (newest first)</div>
+  <div id="fv-all"></div>
+</div></div>
+
+<!-- MODAL -->
+<div id="modal"><div class="mpanel" id="mpanel">
+  <div class="mhead"><h2 id="mtitle"></h2><button class="mclose" id="mclose">&times;</button></div>
+  <div class="slides" id="mslides"></div>
+  <div class="snav"><button id="mprev">&#8592;</button><div class="dots" id="mdots"></div><button id="mnext">&#8594;</button></div>
+  <div class="macts" id="macts"></div>
+  <div class="mbody" id="mbody"></div>
+</div></div>
+
+<script>
+"use strict";
+/* ============ taxonomy: one plain-words line per record type ============ */
+var TABS_DESC = {
+  PREDICT:"A mind published a probability before the outcome could be known.",
+  SETTLE:"The question's own timestamp arrived; the outcome was read once.",
+  GATE:"A guard refused a write until its safe conditions stood proven.",
+  RECEIPT:"The atom stamped the settled card with a ledger checksum.",
+  SYNC:"Two mirrors compared timestamps after a settle and agreed.",
+  DELTA:"The honest distance between two predictions was measured.",
+  raw:"Unreadable line kept verbatim; shown raw, never silently repaired.",
+  preview:"Reserved slot - the shape a future event will share."
+};
+function classify(ev){
+  if(!ev||typeof ev!=="object") return "preview";
+  var k=Object.keys(ev).join(",").toLowerCase(); var s=JSON.stringify(ev).toLowerCase();
+  if(k.indexOf("settled_ts")>=0||ev.brier!==undefined||s.indexOf("realized")>=0||s.indexOf("arena-settle")>=0) return "SETTLE";
+  if(k.indexOf("pred_ts")>=0||s.indexOf("arena-predict")>=0) return "PREDICT";
+  if(typeof ev.raw==="string") return "raw";
+  if(s.indexOf("gate")>=0||s.indexOf("block")>=0||s.indexOf("risk=")>=0) return "GATE";
+  if(k.indexOf("sha16")>=0||k.indexOf("receipt")>=0) return "RECEIPT";
+  if(s.indexOf("sync")>=0) return "SYNC";
+  if(s.indexOf("delta")>=0) return "DELTA";
+  return "preview";
+}
+/* parse ARENA-* raw lines into fields so scoring tiles can derive from them */
+var FIELDS=["pred","pv","pPos","realized","realized_v","y","brier","verdict","streak_after","source","synth","issued","basis","basis_sha","claim","agent","settle_ts","settle_ts6","pred_ts","settled_ts","n"];
+function rawParse(raw){
+  if(typeof raw!=="string"||raw.indexOf("ARENA-")<0)return null;
+  var o={}; var m=raw.split(/\s+/);
+  o.ts=m[0]||""; o.agent="arena";
+  if(/PREDICT/.test(raw))o.pred_ts=m[0].slice(9,15)+"Z"; else o.settled_ts=m[0].slice(9,15)+"Z";
+  FIELDS.forEach(function(f){
+    var mm=new RegExp("(?:^|[\\s])"+f+"=([^\\s]+)").exec(raw);
+    if(mm)o[f]=isNaN(Number(mm[1]))?mm[1]:Number(mm[1]);
+  });
+  return o;
+}
+function materialize(e){
+  if(e&&typeof e.raw==="string"){
+    var p=rawParse(e.raw);
+    if(p){var o={};for(var kk in p)o[kk]=p[kk];o.raw=e.raw;return o;}
+  }
+  return e;
+}
+var CHIP_ORDER=["PREDICT","SETTLE","GATE","RECEIPT","SYNC","DELTA","preview"];
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function chip(t){return '<span class="chip c-'+t+'">'+t+'</span>';}
+var ev_keys_order=["ts","pred_ts","settled_ts","timestamp","time","ts06"];
+function firstTs(ev){for(var i=0;i<ev_keys_order.length;i++){var v=ev[ev_keys_order[i]];if(typeof v==="string")return v;}return "";}
+function fmtRow(ev){
+  var c=classify(ev); var d=TABS_DESC[c]||TABS_DESC.preview; var bits=[];
+  if(ev.pv!==undefined)bits.push("pv "+ev.pv);
+  if(ev.pPos!==undefined)bits.push("pPos "+ev.pPos);
+  if(ev.pred!==undefined)bits.push("pred "+ev.pred);
+  if(ev.realized!==undefined)bits.push("realized "+ev.realized);
+  if(ev.y!==undefined)bits.push("y "+ev.y);
+  if(ev.brier!==undefined)bits.push("brier "+ev.brier);
+  if(ev.verdict!==undefined)bits.push("verdict "+ev.verdict);
+  if(ev.streak!==undefined)bits.push("streak "+ev.streak);
+  if(ev.agent!==undefined)bits.push("by "+ev.agent);
+  if(ev.sha16!==undefined)bits.push("sha16 "+ev.sha16);
+  var body=(typeof ev.raw==="string")?ev.raw:(bits.length?bits.join(" - "):JSON.stringify(ev));
+  return '<div class="ev"><div class="top"><span class="ts">'+esc(firstTs(ev)||"&nbsp;")+'</span>'+chip(c)+
+    '</div><div class="desc">'+esc(d)+'</div><pre class="mono">'+esc(body)+'</pre></div>';
+}
+function emptyState(label){
+  /* honest empty: instead of promising a shape the pane cannot show, render one styled preview row */
+  var ph='<div class="ev"><div class="top"><span class="ts">&ndash;</span><span class="chip">preview</span></div>'+
+    '<div class="desc">this row will fill with a real '+esc(label)+' record</div>'+
+    '<pre class="mono">&ndash;</pre></div>';
+  return '<div class="empty"><span class="big">this is how '+esc(label)+' will look</span>'+ph+
+    'honest empty - nothing faked.</div>';
+}
+function feedPane(arr,label){
+  if(!arr||!arr.length)return emptyState(label);
+  return arr.map(fmtRow).join("");
+}
+function kvPane(){
+  return '<div class="kv" style="margin-top:8px">'+
+    '<div class="stat"><div class="k">HWM</div><div class="v">'+(S.hwm===null?"-":S.hwm)+'</div></div>'+
+    '<div class="stat"><div class="k">READ LATENCY</div><div class="v">'+(S.elapsed===null?"-":S.elapsed+"ms")+'</div></div>'+
+    '<div class="stat"><div class="k">TOTAL LINES</div><div class="v">'+(S.total<0?"-":S.total)+'</div></div>'+
+    '<div class="stat"><div class="k">RAW KEPT</div><div class="v">'+S.rawQuarantine+'</div></div></div>';
+}
+
+/* ============ state ============ */
+function loadReceipts(){try{return JSON.parse(localStorage.getItem("arena-receipts-mirror")||"[]");}catch(e){return[];}}
+var S={feed:[],history:[],hwm:null,total:-1,note:"",lastPoll:0,elapsed:null,rawQuarantine:0,receipts:loadReceipts()};
+
+/* ============ /events poll ============ */
+function ingest(data){
+  var list=(data.events||[]).map(materialize);
+  if(list.length){
+    /* keep the previous LIVE tile when a poll batch is empty */
+    S.feed=list;
+    S.rawQuarantine=list.filter(function(e){return e&&typeof e.raw==="string"&&Class(e)==="raw";}).length;
+    var fresh=[],i;
+    for(i=0;i<list.length;i++){var k=ekey(list[i]);if(!histKeys[k]){histKeys[k]=1;fresh.push(list[i]);}}
+    for(i=0;i<fresh.length;i++)S.history.push(fresh[i]);
+    if(S.history.length>400){
+      S.history=S.history.slice(-400);
+      var nk={},si;for(si=0;si<S.history.length;si++)nk[ekey(S.history[si])]=1;histKeys=nk;
+    }
+    try{
+      var mm=loadReceipts();
+      list.slice(-24).forEach(function(e){mm.push({ts:new Date().toISOString(),body:(typeof e.raw==="string")?e.raw:JSON.stringify(e)});});
+      localStorage.setItem("arena-receipts-mirror",JSON.stringify(mm.slice(-80)));
+    }catch(e){}
+    if(window.__cardIngest)window.__cardIngest(list);
+  }
+  S.hwm=data.hwm; S.total=data.total_lines; S.note=data.note||"";
+  S.lastPoll=Date.now(); S.elapsed=data.elapsed_ms;
+  renderAll();
+  if(modal.classList.contains("on")&&(openTile==="LIVE"||openTile==="SCOREBOARD"||openTile==="TREND"||openTile==="PROVENANCE"||openTile==="ARCHIVE"))renderModalLive();
+}
+function ekey(e){
+  if(!e)return"";
+  if(e.n!==undefined&&e.n!==null&&e.n!=="")return"n"+e.n;
+  if(typeof e.raw==="string")return"r"+e.raw.slice(0,120);
+  return"t"+(e.settled_ts||e.pred_ts||e.ts||"")+"|"+JSON.stringify(e).slice(0,80);
+}
+var histKeys={};
+function Class(e){return classify(e);}
+function settledOnes(arr){return arr.filter(function(e){return classify(e)==="SETTLE";});}
+function computeLb(){
+  var s=settledOnes(S.history).slice(-120); /* newest window, not the oldest */
+  var streak=0,ok=0,briers=[],i;
+  for(i=s.length-1;i>=0;i--){
+    var t=(s[i].verdict||"").toUpperCase();
+    if(t==="OK")streak++;
+    else if(t)break; /* current streak counts back from the newest settle, stops at first non-OK */
+  }
+  for(i=0;i<s.length;i++){
+    var t2=(s[i].verdict||"").toUpperCase();
+    if(t2==="OK")ok++;
+    if(s[i].brier!==undefined)briers.push(Number(s[i].brier));
+  }
+  var avg=briers.length?briers.reduce(function(a,b){return a+b;},0)/briers.length:null;
+  return {streak:streak,games:s.length,ok:ok,avg:avg};
+}
+function renderAll(){
+  var lb=computeLb();
+  var se=document.getElementById("sb-streak");
+  se.textContent=lb.streak||"0"; se.className="v "+(lb.streak>0?"good":"");
+  document.getElementById("sb-score").textContent=lb.avg===null?"-":lb.avg.toFixed(4);
+  document.getElementById("sb-games").textContent=lb.games;
+  document.getElementById("sb-lines").textContent=(S.total<0?"-":S.total);
+  document.getElementById("tlive-count").textContent=S.feed.length+" new";
+  var pred=S.history.filter(function(e){return classify(e)==="PREDICT";}).slice(-6).reverse();
+  var verd=S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-6).reverse();
+  document.getElementById("tlive").innerHTML=feedPane(S.feed.slice(-8).reverse(),"live events");
+  document.getElementById("tpred").innerHTML=feedPane(pred,"open predictions");
+  document.getElementById("tverd").innerHTML=feedPane(verd,"settlements");
+  var up=document.getElementById("pulse-dot");
+  up.className=(Date.now()-S.lastPoll<45000)?"up":"";
+  document.getElementById("pl-age").textContent=S.lastPoll?(Math.round((Date.now()-S.lastPoll)/1000)+"s"):"-";
+  document.getElementById("pl-ms").textContent=S.elapsed===null?"-":(S.elapsed+"ms");
+  document.getElementById("fh-count").textContent=S.feed.length;
+  document.getElementById("fh-hwm").textContent=S.hwm===null?"-":S.hwm;
+  document.getElementById("fh-raw").textContent=S.rawQuarantine;
+  document.getElementById("fh-total").textContent=(S.total<0?"-":S.total);
+  document.getElementById("sb-note").textContent=S.note?("note: "+S.note):"";
+}
+/* ============ /events poll (client-owned cursor; never bare /events) ============ */
+var pollDelay=2000, cursor=null, bootPending=true;
+function fetchEventsJSON(hwm){ /* always cursored: null means the full bounded tail (hwm=0), never a bare call */
+  return fetch("/events?hwm="+(hwm!=null?hwmNum(hwm):0))
+    .then(function(r){return r.json();});
+}
+function maxHwm(m){ /* highest cursor across all sources, no source names leak to the glass */
+  if(!m)return null;
+  var best=null,k;
+  for(k in m){
+    if(Object.prototype.hasOwnProperty.call(m,k)){
+      var v=Number(m[k]&&m[k].hwm);
+      if(!isNaN(v)&&(best===null||v>best))best=v;
+    }
+  }
+  return best;
+}
+function bootBackfill(){
+  fetch("/healthz").then(function(r){return r.json();}).then(function(h){
+    var hm=maxHwm(h&&h.hwm);
+    if(hm===null||isNaN(hm))throw new Error("no server hwm");
+    var start=Math.max(0,hm-200000); /* bounded tail: enough history for a cold load */
+    return fetchEventsJSON(start);
+  }).then(function(d){
+    if(!d)throw new Error("empty backfill");
+    if(d&&d.delivered&&d.delivered.length){
+      try{var m=loadReceipts();
+        d.delivered.forEach(function(x){m.push({ts:new Date().toISOString(),body:x});});
+        localStorage.setItem("arena-receipts-mirror",JSON.stringify(m.slice(-80)));
+      }catch(e){}
+    }
+    if(d&&d.ok!==false&&d.events){
+      ingest(d);
+      cursor=(S.hwm!==null)?S.hwm:null;
+      renderTrend();
+      S.note="";
+      renderAll();
+    }
+  }).catch(function(){
+    /* offline cold start: read back the receipts this page actually wrote */
+    try{var m=loadReceipts();if(m&&m.length){parseMirror(m);}}catch(e){}
+    renderAll();
+  }).then(function(){bootPending=false;},function(){bootPending=false;}
+  );
+}
+function parseMirror(m){
+  var evs=m.map(function(x){var b=(x&&x.body)||x;var o;
+    try{o=(typeof b==="string")?JSON.parse(b):b;}catch(e){return null;}
+    return {raw:(typeof b==="string")?b:JSON.stringify(o)};}).filter(Boolean);
+  if(evs.length)ingest({events:evs,note:"rebuilt from local mirror"});
+}
+function pollEvents(){
+  if(bootPending)return; /* the boot backfill fetches first; the poll tick steps aside */
+  fetchEventsJSON(cursor!=null?hwmNum(cursor):null)
+    .then(function(d){
+      if(d&&d.delivered&&d.delivered.length){
+        try{var m=loadReceipts();
+          d.delivered.forEach(function(x){m.push({ts:new Date().toISOString(),body:x});});
+          localStorage.setItem("arena-receipts-mirror",JSON.stringify(m.slice(-80)));
+        }catch(e){}
+      }
+      if(d&&d.ok!==false){
+        if(d.events){
+          ingest(d);
+          cursor=(S.hwm!==null)?S.hwm:null;
+          renderTrend();
+          if(d.resend){cursor=null;pollDelay=2000;}
+          else pollDelay=2000;
+        }else{pollDelay=2000;}
+      }
+      else if(d&&d.error){S.note=d.error;renderAll();pollDelay=Math.min(30000,pollDelay*2);}
+    })
+    .catch(function(){
+      S.note="event stream unreachable - still retrying";
+      try{var m=loadReceipts();if(m&&m.length)parseMirror(m);}catch(e){}
+      renderAll(); pollDelay=Math.min(30000,pollDelay*2);
+    });
+}
+function hwmNum(v){var n=Number(v);return isNaN(n)?0:n;}
+function pollLoop(){pollEvents();setTimeout(pollLoop,pollDelay);}
+bootBackfill(); /* cold load: bounded tail so history + agent card are alive immediately */
+pollLoop();
+document.addEventListener("visibilitychange",function(){if(!document.hidden){pollEvents();}});
+
+/* ============ ATOMS: checksummed read-only body ============ */
+/* honest sha16: real SHA-256 truncated to 16 hex chars via crypto.subtle */
+function sha16(s){
+  if(!s)return Promise.resolve("-");
+  try{
+    var data=new TextEncoder().encode(String(s));
+    return crypto.subtle.digest("SHA-256",data).then(function(buf){
+      var v=new Uint8Array(buf),o="";
+      for(var i=0;i<8;i++)o+=("0"+v[i].toString(16)).slice(-2);
+      return o;
+    }).catch(function(){return"-";});
+  }catch(e){return Promise.resolve("-");}
+}
+var atomsCache={lines:null,when:0};
+function loadAtoms(cb){
+  fetch("/atoms").then(function(r){return r.text();})
+  .then(function(txt){
+    var lines=txt.split("\n").filter(function(l){return l.trim();});
+    atomsCache={lines:lines,raw:txt,when:Date.now()};
+    document.getElementById("tatoms-count").textContent=lines.length;
+    document.getElementById("tatoms-sha").textContent="-";
+    sha16(txt).then(function(hx){document.getElementById("tatoms-sha").textContent=hx;});
+    if(cb)cb(lines);
+  })
+  .catch(function(){
+    document.getElementById("tatoms-count").textContent="down";
+    document.getElementById("tatoms-sha").textContent="-";
+    if(cb)cb(null);
+  });
+}
+loadAtoms();
+
+/* ============ MODAL: slides + actions + live pane ============ */
+var DECKS={
+  LIVE:{title:"LIVE EVENTS",slides:[
+    {h:"Nothing is staged",p:"Every line arrived over the wire at its own timestamp. The dashboard reads a mirror and shows what is there - it interprets, it never invents."},
+    {h:"The rhythm",p:"A prediction is published <b>before</b> the outcome exists. When the question's own timestamp arrives, the outcome is read <b>once</b>, and the miss is scored."},
+    {h:"Live now",p:"Press <b>SHOW LIVE DATA</b> below to see the raw stream. If nothing new has happened, it shows an honest empty state - nothing is faked."}],
+    acts:[["SHOW LIVE DATA","live-data"],["PUBLISH A PREDICTION","act-guess"]]},
+  SCOREBOARD:{title:"SCOREBOARD",slides:[
+    {h:"Score of wrong guesses",p:"MEAN SCORE is the squared distance between each published probability and the real outcome. Lower is sharper; <b>0.25 is a coin flip</b>, 0 is perfect."},
+    {h:"A streak is never prettier than its N",p:"The streak counts consecutive correct settlements <b>in order</b> and stops at the first miss. SETTLED shows the sample size - both always visible."},
+    {h:"Rendered, not claimed",p:"Computed <b>client-side from settled records</b> - the same rows you can read in LIVE EVENTS. Recompute it yourself."}],
+    acts:[["SHOW SETTLEMENTS","live-settles"]]},
+  PREDICTS:{title:"OPEN PREDICTIONS",slides:[
+    {h:"Before the answer",p:"A prediction is a probability bound to a <b>future timestamp</b>. Until that timestamp arrives, no one - not even the author - can change it."},
+    {h:"Once each",p:"Every genuinely new open prediction is emitted <b>exactly once</b>, keyed by timestamp plus content fingerprint. Reloads never re-mint it."},
+    {h:"You can join",p:"Press <b>PUBLISH A PREDICTION</b> to put your own probability on record in the same format the arena settles by."}],
+    acts:[["SHOW OPEN PREDICTIONS","live-preds"],["PUBLISH A PREDICTION","act-guess"]]},
+  SETTLES:{title:"SETTLEMENTS",slides:[
+    {h:"Answered once",p:"Settlement happens when the event's <b>own timestamp arrives</b>, and the outcome is read from the world exactly once - never from opinion."},
+    {h:"Nothing fabricated",p:"A settlement row only exists if a real outcome was fetched. If data is missing, the row stays absent - an <b>honest gap</b>."},
+    {h:"The miss is measured",p:"Every settled prediction is scored: the squared distance between what was published and what happened. <b>Wrong guesses are never hidden.</b>"}],
+    acts:[["SHOW SETTLEMENTS","live-settles"]]},
+  VERIFY:{title:"VERIFY",slides:[
+    {h:"Publish",p:"Type any honest prediction. It is relayed <b>verbatim</b> - the glass judges nothing, it only carries what you wrote."},
+    {h:"Fingerprint",p:"Each submitted claim returns a <b>claim id</b> and a <b>fingerprint</b>: the content of your words, hashed. The same words always produce the same print."},
+    {h:"Recompute",p:"Every verdict keeps its inputs public: the published number, the settled outcome, the raw records. Anyone can <b>recompute the score by hand</b>."}],
+    acts:[["PUBLISH A PREDICTION","act-guess"],["POST A CLAIM","act-claim"]]},
+  ATOMS:{title:"ATOMS LIB",slides:[
+    {h:"The library",p:"The records and rules live as a checksummed body of atoms - <b>read-only</b> through the talk door."},
+    {h:"Checksum on the wall",p:"A <b>sha16</b> fingerprint of the whole body is shown beside it. If a single atom changed, the wall would change with it."},
+    {h:"Compare eyes, not trust",p:"The browser shows <b>its own computed value</b> of the fingerprint, so you can recompute and agree rather than take it on faith."}],
+    acts:[["SHOW THE LIBRARY","live-atoms"]]},
+  FEED:{title:"FEED HEALTH",slides:[
+    {h:"High-water mark",p:"The feed keeps a <b>HWM</b> - a bookmark of what you have already read. Nothing is missed; nothing is repeated."},
+    {h:"Raw kept",p:"Lines that cannot be parsed are kept <b>verbatim</b>. They are shown, never silently repaired, and never dropped."},
+    {h:"Telemetry only",p:"This tile measures the transport: reading age and latency. <b>It measures the glass's veins, never a verdict.</b>"}],
+    acts:[["SHOW FEED HEALTH","live-feed"]]},
+  RECEIPTS:{title:"RECEIPTS",slides:[
+    {h:"Stamped",p:"Every event can be stamped with a <b>ledger checksum</b> - a receipt that it really happened, tied to the content."},
+    {h:"Offline earns",p:"If the network dies, what was already received is kept as receipts and <b>replayed when it lives again</b>."},
+    {h:"Nothing faked",p:"A receipt is never manufactured to fill a gap. An empty archive is an <b>honest</b> archive."}],
+    acts:[["SHOW RECEIPTS","live-receipts"]]},
+  HOW:{title:"HOW IT WORKS",slides:[
+    {h:"The one-liner",p:"<b>Misses are measured.</b> A probability is published before the answer exists, settled when the timestamp arrives, and the honest squared distance is stamped for everyone."},
+    {h:"Seven record types",p:"PUBLISH before the answer - SETTLE when it answers - GATE when a guard protects a write - RECEIPT the stamp - SYNC two mirrors agree - DELTA the honest distance - RAW kept verbatim."},
+    {h:"For the judge",p:"Ask for any record: the <b>inputs are public</b> and the score is recomputable by hand. The dashboard cannot lie - it shows records that could be replayed to you directly."}],
+    acts:[["SHOW THE RECORD TYPES","live-tax"]]},
+  TREND:{title:"ACCURACY TREND",slides:[
+    {h:"The score curve",p:"Every settlement carries an <b>honest distance</b>. The curve is the last settled scores in order - no smoothing, no cherry-picking window."},
+    {h:"Lower is sharper",p:"The mean sits beside it. A <b>coin flip scores 0.25</b>; being right with confidence lands near zero. The streak is never prettier than its N."},
+    {h:"Derived in the open",p:"This curve is computed <b>client-side from the settled records</b> - recompute it yourself from LIVE."}],
+    acts:[["SHOW SETTLEMENTS","live-settles"]]},
+  PROVENANCE:{title:"PROVENANCE",slides:[
+    {h:"Where every number comes from",p:"Each record names its <b>source feed</b> and carries a <b>basis checksum</b> - the fingerprint of the facts it was built from."},
+    {h:"Synth: none",p:"The records carry the rule in-band: synthetic data is forbidden. <b>An empty gap is preferred over an invented row</b>."},
+    {h:"Lag shown honestly",p:"How long between promise and proof is printed, not hidden. <b>Speed is a claim; lag is a fact.</b>"}],
+    acts:[["SHOW THE TRAIL","live-prov"]]},
+  ARCHIVE:{title:"ARCHIVE",slides:[
+    {h:"Every line kept",p:"The record is <b>append-only</b>: lines are added with checksums and never silently edited or deleted - a promise becomes a fact you can inspect."},
+    {h:"Export it",p:"Press <b>EXPORT JSON</b> to download the last records and recompute every score offline, with a pen or a script."},
+    {h:"Depth is honesty",p:"The line count is the sample size. A streak is never prettier than its <b>N</b>."}],
+    acts:[["EXPORT JSON","act-export"],["SHOW RECENT","live-archive"]]}
+};
+var openTile=null,slideIdx=0;
+var modal=document.getElementById("modal");
+function renderSlide(){
+  var deck=DECKS[openTile]; if(!deck)return;
+  document.getElementById("mslides").innerHTML=deck.slides.map(function(s,i){
+    return '<div class="slide'+(i===slideIdx?" on":"")+'"><h4>'+s.h+'</h4><p>'+s.p+'</p></div>';
+  }).join("");
+  document.getElementById("mdots").innerHTML=deck.slides.map(function(s,i){
+    return '<div class="dot'+(i===slideIdx?" on":"")+'" data-i="'+i+'"></div>';
+  }).join("");
+}
+function renderActs(){
+  var deck=DECKS[openTile]; if(!deck)return;
+  document.getElementById("macts").innerHTML=deck.acts.map(function(a){
+    return '<button class="btn" data-act="'+a[1]+'">'+a[0]+'</button>';
+  }).join("");
+}
+function openModal(t){
+  if(!DECKS[t])return;
+  openTile=t; slideIdx=0;
+  document.getElementById("mtitle").textContent=DECKS[t].title;
+  renderSlide(); renderActs();
+  document.getElementById("mbody").innerHTML="";
+  modal.classList.add("on");
+}
+function closeModal(){modal.classList.remove("on");openTile=null;}
+document.getElementById("mclose").addEventListener("click",closeModal);
+modal.addEventListener("click",function(e){if(e.target===modal)closeModal();});
+document.addEventListener("keydown",function(e){
+  if(document.getElementById("fullview").classList.contains("on")){
+    if(e.key==="Escape")closeFullView();
+    return;
+  }
+  if(!modal.classList.contains("on"))return;
+  var deck=DECKS[openTile]; if(!deck)return;
+  if(e.key==="ArrowRight"&&slideIdx<deck.slides.length-1){slideIdx++;renderSlide();}
+  if(e.key==="ArrowLeft"&&slideIdx>0){slideIdx--;renderSlide();}
+  if(e.key==="Escape")closeModal();
+});
+document.getElementById("mdots").addEventListener("click",function(e){
+  if(e.target.classList.contains("dot")){slideIdx=Number(e.target.dataset.i);renderSlide();}
+});
+document.getElementById("mprev").addEventListener("click",function(){if(slideIdx>0){slideIdx--;renderSlide();}});
+document.getElementById("mnext").addEventListener("click",function(){
+  if(slideIdx<DECKS[openTile].slides.length-1){slideIdx++;renderSlide();}
+});
+document.getElementById("macts").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b)return; act(b.dataset.act);
+});
+function renderModalLive(){
+  var el=document.getElementById("mbody"); if(!openTile)return;
+  if(openTile==="LIVE")el.innerHTML=feedPane(S.history.slice(-30).reverse(),"live records")+kvPane();
+  if(openTile==="SCOREBOARD")el.innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-20).reverse(),"settlements");
+  if(openTile==="TREND")renderModalTrend(el);
+  if(openTile==="PROVENANCE")act("live-prov");
+  if(openTile==="ARCHIVE"){el.innerHTML='<p class="tag">every line kept, append-only - total '+((S.total<0)?"-":S.total)+' on record.</p>'+feedPane(S.history.slice(-40).reverse(),"records");}
+}
+function renderTrend(){
+  /* provenance tile numbers */
+  var rows=S.history.filter(function(e){return classify(e)==="SETTLE"||classify(e)==="PREDICT";});
+  var last=rows[rows.length-1];
+  if(last){
+    document.getElementById("tpsrc").textContent=String(last.source||"-");
+    document.getElementById("tpsynth").textContent=String(last.synth==="none"||last.synth===undefined?"none":last.synth);
+    document.getElementById("tpbasis").textContent=String(last.basis||last.basis_sha||"-");
+    document.getElementById("tplag").textContent=last.issued!==undefined?("lag "+String(last.issued)):"not stamped on this record";
+  } else {
+    document.getElementById("tpsynth").textContent="-";
+  }
+  document.getElementById("tarch").textContent=(S.total<0?"-":S.total);
+  /* sparkline of settled brier, in order */
+  var brierRows=settledOnes(S.history).filter(function(e){return e.brier!==undefined;});
+  var n=brierRows.length;var series=brierRows.slice(-40).map(function(e){return Number(e.brier);});
+  var mean=series.length?series.reduce(function(a,b){return a+b;},0)/series.length:null;
+  document.getElementById("trendmean").textContent=mean===null?"-":mean.toFixed(4);
+  document.getElementById("trendlast").textContent=series.length?series[series.length-1].toFixed(4):"-";
+  document.getElementById("trendn").textContent=String(n);
+  var cv=document.getElementById("trendcv"); if(!cv)return;
+  var x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);
+  if(series.length<2){x.fillStyle="rgba(167,139,250,.5)";x.font="9px monospace";x.fillText("waiting for settled scores",8,30);return;}
+  var mx=Math.max.apply(null,series.concat([0.05]));
+  x.strokeStyle="rgba(167,139,250,.85)";x.lineWidth=1.6;x.beginPath();
+  series.forEach(function(v,i){
+    var px=i/(series.length-1)*(cv.width-6)+3;
+    var py=cv.height-4-(v/mx)*(cv.height-10);
+    i?x.lineTo(px,py):x.moveTo(px,py);
+  });
+  x.stroke();
+  /* coin-flip reference line 0.25 */
+  if(mx>0.25){x.strokeStyle="rgba(234,179,8,.5)";x.setLineDash([3,3]);x.beginPath();
+    var y25=cv.height-4-(0.25/mx)*(cv.height-10);x.moveTo(3,y25);x.lineTo(cv.width-3,y25);x.stroke();x.setLineDash([]);}
+}
+function renderModalTrend(el){
+  renderTrend();
+  var rows=settledOnes(S.history).filter(function(e){return e.brier!==undefined;}).slice(-20).reverse();
+  el.innerHTML='<p class="tag">last settled scores in order (recompute: (p-y)^2 by hand)</p>'+feedPane(rows,"settled scores");
+}
+/* demo mode: ?demo=1 auto-advances slides for the unattended screen */
+var DEMO=/[?&]demo=1/.test(location.search);
+setInterval(function(){
+  if(!DEMO||!modal.classList.contains("on")||!DECKS[openTile])return;
+  if(document.hidden)return;
+  slideIdx=(slideIdx+1)%DECKS[openTile].slides.length;renderSlide();
+},4500);
+function act(a){
+  var el=document.getElementById("mbody");
+  if(a==="live-data"){renderModalLive();}
+  else if(a==="live-settles"){el.innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-30).reverse(),"settlements");}
+  else if(a==="live-preds"){el.innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="PREDICT";}).slice(-30).reverse(),"open predictions");}
+  else if(a==="live-feed"){el.innerHTML=feedPane(S.history.slice(-30).reverse(),"recent records")+kvPane();}
+  else if(a==="live-archive"){el.innerHTML=feedPane(S.history.slice(-50).reverse(),"records");}
+  else if(a==="act-export"){
+    var payload=JSON.stringify({exported:new Date().toISOString(),total_lines:S.total,records:S.history},null,1);
+    var bb=new Blob([payload],{type:"application/json"});
+    var u=URL.createObjectURL(bb);var dl=document.createElement("a");
+    dl.href=u;dl.download="verdict-arena-records-"+new Date().toISOString().slice(0,19)+".json";
+    document.body.appendChild(dl);dl.click();document.body.removeChild(dl);
+    el.innerHTML='<p class="tag">'+Math.min(1000,S.history.length)+' records exported - every line kept. Recompute anything offline.</p>';
+  }
+  else if(a==="live-prov"){
+    var provRows=S.history.slice(-30).reverse().map(function(e){
+      var b=[]; if(e.source)b.push("source "+e.source);
+      if(e.synth!==undefined)b.push("synth "+e.synth);
+      if(e.basis)b.push("basis "+e.basis);
+      if(e.basis_sha)b.push("basis_sha "+e.basis_sha);
+      if(e.issued!==undefined)b.push("issued lag "+e.issued);
+      if(!b.length)return "";
+      return '<div class="ev"><div class="top"><span class="ts">'+esc(firstTs(e))+'</span>'+chip(classify(e))+
+        '</div><pre class="mono">'+esc(b.join(" - "))+'</pre></div>';
+    }).filter(Boolean).join("");
+    el.innerHTML=provRows||emptyState("provenance fields on records");
+  }
+  else if(a==="live-receipts"){
+    var rs=S.receipts;
+    el.innerHTML=rs.length?rs.slice(-30).reverse().map(function(r){
+      return '<div class="ev"><div class="top"><span class="ts">'+esc(r.ts||"")+'</span>'+chip("RECEIPT")+
+        '</div><pre class="mono">'+esc(r.body||JSON.stringify(r))+'</pre></div>';}).join("")
+      :emptyState("receipt");
+  }else if(a==="live-atoms"){
+    el.innerHTML='<p class="tag" id="atoms-note">reading the checksummed body...</p><div class="subbody" id="atoms"></div>';
+    function draw(lines){
+      var n=document.getElementById("atoms-note");
+      if(!n)return;
+      if(lines){
+        n.textContent="read live "+new Date().toISOString()+" - the fingerprint above can be recomputed locally.";
+        document.getElementById("atoms").innerHTML=lines.map(function(l){return '<div class="atomline">'+esc(l)+'</div>';}).join("");
+      }else{n.innerHTML="the endpoint did not answer (yet). honest empty - nothing faked.";}
+    }
+    if(atomsCache.lines)draw(atomsCache.lines); else loadAtoms(draw);
+  }else if(a==="live-tax"){
+    el.innerHTML=CHIP_ORDER.map(function(t){
+      return '<div class="ev"><div class="top">'+chip(t)+'</div><div class="desc">'+esc(TABS_DESC[t])+'</div></div>';
+    }).join("");
+  }else if(a==="act-guess"){
+    el.innerHTML='<form class="guess" id="gform"><input type="text" id="gpred" placeholder="my prediction (0..1) - if you dare">'+
+      '<button class="btn go" type="submit">PUBLISH</button></form><p class="tag" id="gout"></p>';
+    document.getElementById("gform").addEventListener("submit",function(e){
+      e.preventDefault(); var v=document.getElementById("gpred").value;
+      fetch("/guess",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pred:v})})
+        .then(function(r){return r.json();})
+        .then(function(d){document.getElementById("gout").textContent=d.ok===false?("refused: "+(d.error||"")):"sent verbatim: "+(d.claim||v);})
+        .catch(function(){document.getElementById("gout").textContent="the talk door did not answer (yet).";});
+    });
+  }else if(a==="act-claim"){
+    el.innerHTML='<form class="guess" id="cform"><input type="text" id="claimtext" placeholder="a claim - honest, no hype">'+
+      '<button class="btn go" type="submit">SEND CLAIM</button></form><p class="tag" id="cout"></p>';
+    document.getElementById("cform").addEventListener("submit",function(e){
+      e.preventDefault(); var v=document.getElementById("claimtext").value;
+      fetch("/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})})
+        .then(function(r){return r.json();})
+        .then(function(d){document.getElementById("cout").textContent=d.ok===false?("refused: "+(d.error||"")):"sent verbatim: "+(d.claim||v);})
+        .catch(function(){document.getElementById("cout").textContent="the talk door did not answer (yet).";});
+    });
+  }
+}
+document.querySelector(".bento").addEventListener("click",function(e){
+  var t=e.target.closest(".tile"); if(!t)return; openModal(t.dataset.tile);
+});
+/* FULL VIEW: same-page overlay - always has a way back */
+var fvTimer=null;
+function renderFullView(){
+  var fv=document.getElementById("fullview");
+  if(!fv.classList.contains("on"))return;
+  var lb=computeLb();
+  document.getElementById("fv-stat").textContent=
+    "streak "+lb.streak+" - settled "+lb.games+" - mean score "+(lb.avg===null?"-":lb.avg.toFixed(4))+
+    " - "+((S.total<0)?"-":S.total)+" lines - live "+((Date.now()-S.lastPoll<45000)?"yes":"stale");
+  document.getElementById("fv-note").textContent=S.note?("note: "+S.note):"";
+  document.getElementById("fv-settles").innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-60).reverse(),"settled events");
+  document.getElementById("fv-preds").innerHTML=feedPane(S.history.filter(function(e){return classify(e)==="PREDICT";}).slice(-30).reverse(),"open predictions");
+  document.getElementById("fv-all").innerHTML=feedPane(S.history.slice(-100).reverse(),"records");
+}
+function openFullView(){
+  document.getElementById("fullview").classList.add("on");
+  renderFullView();
+  if(fvTimer)clearInterval(fvTimer);
+  fvTimer=setInterval(renderFullView,3000); /* same tick as the feed */
+}
+function closeFullView(){
+  document.getElementById("fullview").classList.remove("on");
+  if(fvTimer){clearInterval(fvTimer);fvTimer=null;}
+  if(DEMO)openModal("LIVE"); /* demo mode falls back into a live deck */
+}
+document.getElementById("btn-full").addEventListener("click",openFullView);
+document.getElementById("fv-close").addEventListener("click",closeFullView);
+</script>
+<script>
+(function(){ /* AION lightning layer (banner echo) */
+  var c=document.getElementById('bolts2'); if(!c) return;
+  var x=c.getContext('2d'); var W,H;
+  function rs(){W=c.width=innerWidth;H=c.height=innerHeight;} rs();
+  addEventListener('resize',rs);
+  var flash=0;
+  function bolt(sx,sy,ex,ey,a){
+    var px=sx,py=sy; x.beginPath(); x.moveTo(px,py);
+    var st=14+Math.floor(Math.random()*10);
+    for(var i=1;i<=st;i++){
+      px=sx+(ex-sx)*(i/st)+(Math.random()-.5)*60*(1-Math.abs(i/st-.5)*1.4);
+      py=sy+(ey-sy)*(i/st)+(Math.random()-.5)*60*(1-Math.abs(i/st-.5)*1.4);
+      x.lineTo(px,py);
+    }
+    x.strokeStyle='rgba(199,125,255,'+(a||.35)+')'; x.lineWidth=2.4;
+    x.shadowColor='#C77DFF'; x.shadowBlur=22; x.stroke(); x.shadowBlur=0;
+  }
+  function frame(){
+    x.clearRect(0,0,W,H);
+    if(Math.random()<.05){
+      var side=Math.random()<.5;
+      bolt(side?-40:W*.25,H*(.06+Math.random()*.85),side?W*.8:W+40,H*(.04+Math.random()*.9),.3+Math.random()*.25);
+      if(Math.random()<.4) bolt(side?W+40:W*.75,H*(.1+Math.random()*.8),side?W*.2:-40,H*(.06+Math.random()*.9),.2+Math.random()*.2);
+      flash=1;
+    }
+    if(flash>0){ x.fillStyle='rgba(155,77,212,'+(0.10*flash)+')'; x.fillRect(0,0,W,H); flash-=0.06; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(function(){ /* AION deep-space backdrop: stars + nebulae + sweep grid */
+  var c=document.getElementById('bgfx'); if(!c) return;
+  var x=c.getContext('2d'); var W,H;
+  function rs(){W=c.width=innerWidth;H=c.height=innerHeight;} rs();
+  addEventListener('resize',rs);
+  var stars=[]; for(var i=0;i<160;i++){ stars.push({x:Math.random(),y:Math.random(),
+    r:0.4+Math.random()*1.4, tw:Math.random()*6.28, sp:0.5+Math.random()*1.5}); }
+  var neb=[ {x:0.2,y:0.75,r:0.45,hue:'rgba(155,77,212,'},
+            {x:0.85,y:0.55,r:0.5,hue:'rgba(255,43,214,'},
+            {x:0.55,y:1.05,r:0.55,hue:'rgba(28,11,46,'} ];
+  function frame(t){
+    x.clearRect(0,0,W,H);
+    for(var i=0;i<neb.length;i++){
+      var n=neb[i];
+      var nx=(n.x + Math.sin(t/20000 + i*2.1)*0.05)*W;
+      var ny=(n.y + Math.cos(t/24000 + i*1.7)*0.04)*H;
+      var nr=n.r*W*(0.9+0.12*Math.sin(t/14000+i));
+      var g=x.createRadialGradient(nx,ny,0,nx,ny,nr);
+      g.addColorStop(0, n.hue+(i===2?'0.55)':'0.13)'));
+      g.addColorStop(1, n.hue+'0)');
+      x.fillStyle=g; x.beginPath(); x.arc(nx,ny,nr,0,7); x.fill();
+    }
+    x.strokeStyle='rgba(0,0,0,0.55)'; x.lineWidth=1;
+    var gy=(t/60)%(H/6);
+    for(var y=H; y>-H; y-=46){
+      var yy=y+gy; if(yy<0) continue;
+      x.beginPath(); x.moveTo(0,yy); x.lineTo(W,yy); x.stroke();
+    }
+    for(var xx=0; xx<W; xx+=120){
+      x.beginPath(); x.moveTo(xx,0); x.lineTo(xx,H); x.stroke();
+    }
+    for(var i=0;i<stars.length;i++){
+      var st=stars[i]; st.y += 0.00015*st.sp; if(st.y>1) st.y=-0.01;
+      var sx=st.x*W, sy=st.y*H;
+      var a=0.25+0.45*Math.abs(Math.sin(t/600*st.sp+st.tw));
+      x.fillStyle='rgba(224,176,255,'+a.toFixed(2)+')';
+      x.beginPath(); x.arc(sx,sy,st.r,0,7); x.fill();
+      if(st.r>1.3){ x.fillStyle='rgba(255,43,214,'+(a*0.4).toFixed(2)+')';
+        x.beginPath(); x.arc(sx,sy,st.r*2.4,0,7); x.fill(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ============ AGENT CARD ENGINE v24 (live aggregation, client-side) ============ */
+(function(){
+  var card={window:[],seen:{},health:null,sha:null};
+  function $id(x){return document.getElementById(x);}
+  function show(d){return (d===null||d===undefined)?"-":d;}
+  /* embed mode: the card becomes a standalone shareable page */
+  try{
+    var q=new URLSearchParams(window.location.search);
+    if(q.get("embed")==="card"){
+      document.documentElement.className+=" ac-embedmode";
+      var ss=document.createElement("style");
+      ss.textContent="html.ac-embedmode .abanner,html.ac-embedmode header,html.ac-embedmode .bento,html.ac-embedmode footer,html.ac-embedmode #bolts2,html.ac-embedmode #bgfx,html.ac-embedmode #spark{display:none}html.ac-embedmode .wrap{padding:8px;max-width:540px}html.ac-embedmode .agentcard{margin-top:0}";
+      document.head.appendChild(ss);
+    }
+  }catch(e){}
+  function cardDigest(){
+    var st=card.window.slice().sort(function(a,b){
+      var na=Number(a.n),nb=Number(b.n);
+      if(!isNaN(na)&&!isNaN(nb)&&(na||nb))return na-nb;
+      return String(a.settled_ts||a.ts||"").localeCompare(String(b.settled_ts||b.ts||""));
+    });
+    card.window=st;
+    var briers=[],ok=0,bad=0,streak=0,stopped=false,best=null,worst=null;
+    for(var i=st.length-1;i>=0;i--){
+      var v=String(st[i].verdict||"").toUpperCase(),b=st[i].brier===undefined?null:Number(st[i].brier);
+      if(b!==null&&!isNaN(b)){briers.push(b);if(best===null||b<best)best=b;if(worst===null||b>worst)worst=b;}
+      if(v==="OK"){ok++;if(!stopped)streak++;}
+      else if(v){bad++;stopped=true;}
+    }
+    card.stats={n:st.length,scored:briers.length,brier:briers.length?briers.reduce(function(a,c){return a+c;},0)/briers.length:null,
+      best:best,worst:worst,ok:ok,bad:bad,streak:streak};
+  }
+  /* ===== Brier ribbon: stamped scores only, never recomputed client-side ===== */
+  var ribbon={lastStreak:null,phase:0};
+  function prefersReduced(){try{return window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){return false;}}
+  function mixColor(a,b,u){
+    u=Math.max(0,Math.min(1,u));
+    var r=Math.round(((a>>16)&255)+(((b>>16)&255)-((a>>16)&255))*u);
+    var g=Math.round(((a>>8)&255)+(((b>>8)&255)-((a>>8)&255))*u);
+    var bl=Math.round((a&255)+((b&255)-(a&255))*u);
+    return"rgb("+r+","+g+","+bl+")";
+  }
+  function ramp(t){ /* sqrt-score to hue scale: electric blue -> lilac -> magenta -> red */
+    if(t<=0.35)return mixColor(0x3b82f6,0xa78bfa,t/0.35);
+    if(t<=0.7)return mixColor(0xa78bfa,0xff2bd6,(t-0.35)/0.35);
+    return mixColor(0xff2bd6,0xef4444,(t-0.7)/0.3);
+  }
+  function ribbonData(){
+    var seen={},out=[],list=card.window,i;
+    for(i=list.length-1;i>=0;i--){
+      var e=list[i];
+      if(e.brier===undefined||e.brier===null||isNaN(Number(e.brier)))continue; /* stamped scores only */
+      var key=(e.settled_ts||e.ts||"")+"|"+(e.n!==undefined?"n"+e.n:(e.claim||""));
+      if(seen[key])continue; /* dedupe by settle + claim */
+      seen[key]=1;
+      out.push(Number(e.brier));
+      if(out.length>=64)break; /* cap: last 64 */
+    }
+    return out.reverse(); /* oldest..newest, drawn right-aligned */
+  }
+  function easeOutBack(k){var c1=1.70158,c3=c1+1;return 1+c3*Math.pow(k-1,3)+c1*Math.pow(k-1,2);}
+  function drawRibbon(){
+    var c=$id("ac-ribbon");
+    if(!c)return;
+    var x=c.getContext("2d");if(!x)return;
+    var dpr=window.devicePixelRatio||1,W=c.offsetWidth||300,H=c.getBoundingClientRect().height||34;
+    if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
+    x.setTransform(dpr,0,0,dpr,0,0);
+    x.clearRect(0,0,W,H);
+    var data=ribbonData(),nEl=$id("ac-ribbon-n"),em=$id("ac-ribbon-empty");
+    if(!data.length){
+      /* empty state: faint dashed baseline, nothing faked */
+      x.strokeStyle="rgba(199,125,255,.3)";x.lineWidth=1;x.setLineDash([4,5]);
+      x.beginPath();x.moveTo(4,H-4);x.lineTo(W-4,H-4);x.stroke();x.setLineDash([]);
+      if(nEl)nEl.textContent="n=0";
+      if(em)em.style.display="";
+      return;
+    }
+    if(em)em.style.display="none";
+    if(nEl)nEl.textContent="n="+data.length;
+    var slot=W/data.length,bw=Math.max(3,Math.min(16,slot-4)),newest=data.length-1,j;
+    for(j=newest;j>=0;j--){
+      var t=Math.sqrt(Math.max(0,Math.min(1,data[j])));
+      var pop=(j===newest&&ribbon.phase>0)?easeOutBack(ribbon.phase):1;
+      var h=Math.max(1,(6+22*t))*pop,col=ramp(t);
+      var cx=W-(newest-j+0.5)*slot;
+      if(cx-bw/2<2)cx=2+bw/2;
+      x.fillStyle=col;x.globalAlpha=0.92;
+      if(t>0.5){x.shadowColor=col;x.shadowBlur=Math.max(6,10*pop);}else{x.shadowBlur=0;}
+      x.beginPath();
+      if(x.roundRect)x.roundRect(cx-bw/2,H-3-h,bw,h,Math.min(3,bw/2));
+      else x.rect(cx-bw/2,H-3-h,bw,h);
+      x.fill();
+      x.shadowBlur=0;x.globalAlpha=1;
+    }
+  }
+  function animRibbon(){ /* 320ms easeOutBack pop-in on the newest segment */
+    if(prefersReduced()){ribbon.phase=0;return;}
+    var t0=performance.now();
+    function fr(now){
+      ribbon.phase=Math.min(1,(now-t0)/320);
+      drawRibbon();
+      if(ribbon.phase<1)requestAnimationFrame(fr);
+      else ribbon.phase=0;
+    }
+    requestAnimationFrame(fr);
+  }
+  function heartbeat(){ /* pulse the card when the stamped streak grows; honest flash when it resets */
+    var sa=lastStampedStreak();
+    if(sa===null){var s=card.stats;sa=s?(s.streak||0):0;}
+    var prev=ribbon.lastStreak;
+    ribbon.lastStreak=sa;
+    var el=$id("agentcard"),sv=$id("ac-streak");
+    if(prev===null||prefersReduced()||!el)return;
+    if(sa>prev&&sa>0){
+      el.classList.remove("beat");void el.offsetWidth;el.classList.add("beat");
+      if(sv){sv.classList.remove("flash");void sv.offsetWidth;sv.classList.add("flash");}
+    }else if(sa===0&&prev>0){
+      el.classList.remove("miss");void el.offsetWidth;el.classList.add("miss");
+    }
+  }
+  (function(){
+    var c=$id("ac-ribbon");
+    if(!c)return;
+    if(window.ResizeObserver){try{new ResizeObserver(function(){drawRibbon();}).observe(c);}catch(e){}}
+    window.addEventListener("resize",function(){drawRibbon();});
+    drawRibbon();
+  })();
+  function cardRender(){
+    var s=card.stats||{n:0,brier:null,worst:null,ok:0,bad:0,streak:0};
+    var b=$id("ac-brier");if(b)b.textContent=(s.brier===null)?"-":s.brier.toFixed(4);
+    var bs=$id("ac-brier-sub");
+    if(bs)bs.textContent=(s.brier===null)?"no scored settlements yet":("mean of "+s.scored+" scored \u00b7 miss floor "+((s.worst===null)?"-":s.worst.toFixed(4)));
+    var k=$id("ac-streak");if(k){k.textContent=show(s.streak);k.className="v "+(s.streak>0?"good":"");}
+    var q=$id("ac-settled");if(q)q.textContent=show(s.n);
+    var decided=s.ok+s.bad;
+    var a=$id("ac-acc");
+    if(a){var acc=decided?(s.ok/decided):null;
+      a.textContent=(acc===null)?"-":(Math.round(acc*100)+"%");
+      a.className="v "+(acc===null?"":(acc>=0.5?"good":"bad"));}
+    var as=$id("ac-acc-sub");
+    if(as)as.textContent=decided?("decided "+decided+" / settled "+s.n):"no verdicts yet";
+    var ol=$id("ac-ok-lbl");if(ol)ol.textContent="OK "+s.ok;
+    var bl=$id("ac-bad-lbl");if(bl)bl.textContent="NOT-OK "+s.bad;
+    var f=$id("ac-fill");if(f)f.style.width=(decided?Math.round(s.ok/decided*100):0)+"%";
+    var hw=maxHwm(card.health&&card.health.hwm);
+    var ln=$id("ac-lines");if(ln)ln.textContent=show(hw);
+    var w=$id("ac-window");if(w)w.textContent=show(s.n);
+    var sh=$id("ac-sha");if(sh)sh.textContent=show(card.sha);
+    drawRibbon();
+  }
+  function cardHealth(){
+    fetch("/healthz").then(function(r){return r.json();}).then(function(h){
+      card.health=h;
+      var l=$id("ac-live"),t=$id("ac-live-txt"),u=$id("ac-updated");
+      if(l){l.className="ac-live "+(h&&h.ok?"up":"down");}
+      if(t)t.textContent=(h&&h.ok)?"LIVE":"STALE";
+      if(u)u.textContent="updated "+new Date().toLocaleTimeString();
+      cardRender();
+    }).catch(function(){
+      var l=$id("ac-live"),t=$id("ac-live-txt");if(l)l.className="ac-live down";if(t)t.textContent="STALE";
+    });
+  }
+  window.__cardIngest=function(list){
+    if(!list||!list.length)return;
+    var added=false;
+    list.forEach(function(e){
+      if(classify(e)!=="SETTLE")return;
+      var key="n"+(e.n!==undefined?e.n:(e.settled_ts||e.ts||e.raw));
+      if(!card.seen[key]){card.seen[key]=1;card.window.push(e);added=true;}
+    });
+    if(added){
+      if(card.window.length>400)card.window=card.window.slice(-400); /* last 400 settled cap */
+      cardDigest();cardRender();cardEmbedSnippet();
+      heartbeat();animRibbon();
+    }
+  };
+  function cardEmbedSnippet(){
+    var el=$id("ac-embed-code");if(!el)return;
+    el.textContent='<iframe src="./?embed=card" style="width:440px;height:580px;border:0;border-radius:16px" title="agent verdict card" loading="lazy"></iframe>';
+    cardRender(); /* fill sha slot once fetched below */
+  }
+  function lastStampedStreak(){
+    var a=card.window.filter(function(e){return e.streak_after!==undefined&&e.streak_after!==null;});
+    return a.length?Number(a[a.length-1].streak_after):null;
+  }
+  function cardBoot(){ /* same bounded tail as the shell boot; never a bare /events call */
+    fetch("/healthz").then(function(r){return r.json();}).then(function(h){
+      var hm=maxHwm(h&&h.hwm)||0;
+      return fetchEventsJSON(Math.max(0,hm-200000));
+    }).then(function(d){
+      var list=((d&&d.events)||[]).map(materialize).filter(function(e){return classify(e)==="SETTLE";}).slice(-400);
+      list.forEach(function(e){card.seen["n"+(e.n!==undefined?e.n:(e.settled_ts||e.ts||e.raw))]=1;});
+      card.window=list;
+      cardDigest();cardRender();cardEmbedSnippet();drawRibbon();
+      ribbon.lastStreak=lastStampedStreak();
+    }).catch(function(){cardRender();cardEmbedSnippet();});
+    fetch("/atoms").then(function(r){return r.text();}).then(function(t){sha16(t).then(function(hx){card.sha=hx;cardRender();});}).catch(function(){});
+    cardHealth();
+  }
+  setInterval(cardHealth,30000);
+  /* lightning echo of the banner bolt layer, driven by the same palette */
+  (function(){
+    var c=$id("ac-bolts");if(!c)return;
+    try{if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;}catch(e){}
+    function fit(){c.width=c.offsetWidth||300;c.height=c.offsetHeight||240;}
+    fit();var x=c.getContext("2d");if(!x)return;var flash=null;
+    function tick(){
+      x.clearRect(0,0,c.width,c.height);
+      if(!flash&&Math.random()<0.06){
+        var pts=[{x:Math.random()*c.width,y:-4}],steps=7+((Math.random()*5)|0),h=(c.height+8)/steps;
+        for(var i=0;i<steps;i++)pts.push({x:pts[i].x+(Math.random()-0.5)*c.width*0.12,y:pts[i].y+h});
+        flash={pts:pts,a:1,hue:Math.random()<0.5?"199,125,255":"255,43,214"};
+      }
+      if(flash){
+        x.strokeStyle="rgba("+flash.hue+","+(flash.a*0.7).toFixed(2)+")";x.lineWidth=1.5;
+        x.shadowColor="rgba("+flash.hue+",.9)";x.shadowBlur=10;
+        x.beginPath();flash.pts.forEach(function(p,i){if(i)x.lineTo(p.x,p.y);else x.moveTo(p.x,p.y);});
+        x.stroke();x.shadowBlur=0;flash.a-=0.14;if(flash.a<=0)flash=null;
+      }
+      setTimeout(tick,110);
+    }
+    tick();window.addEventListener("resize",fit);
+  })();
+  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",cardBoot);}else{cardBoot();}
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}
+</script>
+</body>
+</html>

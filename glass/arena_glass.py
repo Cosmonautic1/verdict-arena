@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+# arena_glass.py — VERDICT ARENA glass v3 (AION+Hermes · 2026-12-12)
+# MeTTa-max contract (Emil 2026-11-11 "vi kör"): ALL app logic lives in
+# Omega's atoms. This file is TRANSPORT ONLY: static pane + two proxies.
+# No scoring. No verdicts. No filtering. If judgment appears here, delete it.
+import json
+import os
+import subprocess
+import threading
+import time
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs, unquote_plus
+import urllib.request
+import urllib.error
+import urllib.parse
+import re  # v2: form-fallback parsing in POST /guess
+
+PORT = int(os.environ.get("ARENA_PORT", "8100"))
+BIND = os.environ.get("ARENA_BIND", "127.0.0.1")
+# v3: every operator-local value is env-parameterized so a second operator
+# with their own Omega can run the same glass with zero code edits.
+PWA_DIR = os.environ.get("ARENA_PWA_DIR", "/home/cosmonautic1/aion_workspace/arena_pwa")
+STATE_FILE = os.environ.get("ARENA_STATE_FILE", "/home/cosmonautic1/aion_workspace/arena_glass_state.json")
+LOG_FILE = os.environ.get("ARENA_LOG_FILE", "/home/cosmonautic1/aion_workspace/arena_glass.log")
+
+OMEGA_CONTAINER = os.environ.get("ARENA_OMEGA_CONTAINER", "AION")     # docker container running Omega
+MIRROR_DIR = os.environ.get("ARENA_MIRROR_DIR", "/PeTTa/repos/Omega/memory")  # PeTTa repo mirror inside the container
+EVENTS_FILE = os.environ.get("ARENA_EVENTS_FILE", "arena_events.jsonl")
+_TALK_BASE = os.environ.get("ARENA_TALK_BASE", "http://127.0.0.1:8127")
+TALK_URL = _TALK_BASE + "/talk"
+TALK_HEALTH_URL = _TALK_BASE + "/"
+CLAIM_PREFIX = "ARENA-CLAIM: "
+GUESS_PREFIX = "ARENA-GUESS: "   # v2: guess transport, same one-hop pattern
+
+PAYLOAD_CAP = 4000              # transport hygiene, not content judgment
+BODY_CAP = 65536
+EXEC_TIMEOUT = 10.0             # docker exec budget (mirror answers in 2-5s)
+SEP = b"__ARENA_GLASS_SEP__"
+MISS = b"__ARENA_GLASS_MISS__"
+
+# GET /guess fallback pane (bytes): standalone form for curl/simple browsers.
+# The PWA's GUESS tab is the primary UI; this is the transport's own hop.
+GUESS_FORM_HTML = (b"<!doctype html><html><head><meta charset='utf-8'>"
+                   b"<title>arena guess</title></head><body style='background:#120b1f;"
+                   b"color:#e8e0f5;font-family:monospace;max-width:560px;margin:48px auto'>"
+                   b"<h2>public guess &middot; transport only</h2>"
+                   b"<p>Your guess (0..1) is forwarded verbatim as"
+                   b" <code>ARENA-GUESS: agent=public pred=&lt;x&gt;</code> to omega-talk."
+                   b" The glass judges nothing; her MeTTa atom scores it.</p>"
+                   b"<form method='POST' action='/guess'>"
+                   b"<input type='number' name='pred' min='0' max='1' step='0.0001' required> "
+                   b"<button type='submit'>SEND GUESS</button></form>"
+                   b"<p style='color:#8f7fb0'>same atoms score minds and public</p>"
+                   b"</body></html>")
+
+_HWM_LOCK = threading.Lock()
+_HEALTH_LOCK = threading.Lock()
+_HEALTH_TTL = 6.0              # seconds; the panel polls /health every few s
+_HEALTH_CACHE = {"ts": 0.0, "up": None}
+
+
+def _hwm_state():
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f).get("files", {})
+    except Exception:
+        return {}
+
+
+def _hwm_get(fname):
+    return int(_hwm_state().get(fname, {}).get("hwm", 0))
+
+
+def _hwm_set(fname, value):
+    with _HWM_LOCK:
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                state = json.load(f)
+        except Exception:
+            state = {"files": {}}
+        state.setdefault("files", {})[fname] = {"hwm": int(value)}
+        tmp = STATE_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+        os.replace(tmp, STATE_FILE)
+
+
+def _parse_lines(raw):
+    """JSONL bytes -> (events, raw_lines). Only complete lines are consumed."""
+    events, raws = [], []
+    for line in raw.splitlines():
+        sline = line.decode("utf-8", "replace").strip()
+        if not sline:
+            continue
+        raws.append(sline)
+        try:
+            events.append(json.loads(sline))
+        except Exception:
+            events.append({"raw": sline})
+    return events, raws
+
+
+def _read_mirror_tail(start):
+    """One docker exec per poll: size probe + byte-tail from `start`.
+
+    Returns (events, raw_lines, new_offset, note). Bytes past the last
+    complete line stay unread until the next poll: every reader advances a
+    BYTE offset, so no event is ever duplicated or dropped — no dedup
+    needed (pure transport semantics, no content judgment).
+    """
+    path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
+    nxt = start + 1
+    cmd = ("if [ -f {p} ]; then wc -c < {p}; echo {s}; tail -c +{n} {p}; "
+           "else echo {m}; fi").format(p=path, s=SEP.decode(), n=nxt, m=MISS.decode())
+    try:
+        proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
+                              capture_output=True, timeout=EXEC_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return None, None, start, "upstream timeout"
+    except Exception as exc:  # docker down, no perms, ...
+        return None, None, start, "upstream error: {!r}".format(exc)
+    out = proc.stdout
+    if proc.returncode != 0 or not out:
+        return None, None, start, "upstream rc={} err={}".format(
+            proc.returncode, proc.stderr[-200:].decode("utf-8", "replace"))
+    if SEP not in out:
+        if MISS in out:  # mirror exists, file does not yet: empty feed, honest note
+            return [], [], 0, "awaiting first event"
+        return None, None, start, "malformed upstream reply"
+    head, raw = out.split(SEP, 1)
+    if head.strip() == MISS.strip():
+        return [], [], 0, "awaiting first event"
+    size = int(head.strip())
+    if size < start:  # truncated/rotated — honest full resend
+        return _read_trunc()
+    last_nl = raw.rfind(b"\n")
+    if last_nl == -1:
+        new_off = start
+    else:
+        new_off = start + last_nl + 1
+    ev, raws = _parse_lines(raw[: max(last_nl + 1, 0)])
+    return ev, raws, new_off, None
+
+
+def _read_trunc():
+    """Truncation helper: reset to byte 0 and resend whole file once."""
+    path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
+    cmd = "wc -c < {p}; echo {s}; cat {p}".format(p=path, s=SEP.decode())
+    try:
+        proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
+                              capture_output=True, timeout=EXEC_TIMEOUT)
+        head, raw = proc.stdout.split(SEP, 1)
+        last_nl = raw.rfind(b"\n")
+        consumed = raw[: last_nl + 1] if last_nl != -1 else b""
+        ev, raws = _parse_lines(consumed)
+        return ev, raws, len(consumed), "file truncated; full resend"
+    except Exception as exc:
+        return None, None, 0, "truncation reread failed: {!r}".format(exc)
+
+
+def _total_lines():
+    """Transport telemetry only: total line count of the mirror file."""
+    path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
+    cmd = "if [ -f {p} ]; then wc -l < {p}; else echo 0; fi".format(p=path)
+    try:
+        proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
+                              capture_output=True, timeout=EXEC_TIMEOUT)
+        return int(proc.stdout.strip() or 0)
+    except Exception:
+        return -1
+
+
+def _omega_talk_up():
+    """Reachability probe of the omega-talk channel (transport health only).
+    Cached for _HEALTH_TTL seconds so panel polls stay cheap."""
+    now = time.monotonic()
+    with _HEALTH_LOCK:
+        if now - _HEALTH_CACHE["ts"] < _HEALTH_TTL and _HEALTH_CACHE["up"] is not None:
+            return _HEALTH_CACHE["up"]
+    up = False
+    try:
+        with urllib.request.urlopen(TALK_HEALTH_URL, timeout=3.0) as resp:
+            up = resp.status < 500
+    except urllib.error.HTTPError as he:
+        up = 0 < he.code < 500      # an answered error status still means ALIVE
+    except Exception:
+        up = False
+    with _HEALTH_LOCK:
+        _HEALTH_CACHE["ts"] = now
+        _HEALTH_CACHE["up"] = up
+    return up
+
+
+MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".webmanifest": "application/manifest+json",
+    ".svg": "image/svg+xml",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json",
+    ".ico": "image/x-icon",
+}
+STATIC_FILES = ("index.html", "manifest.webmanifest", "sw.js", "icon.svg",
+                "style.css", "app.js", "banner.png")
+
+
+class GlassHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    # v3: never let half-open keep-alive connections hold threads forever
+    timeout = 30
+    server_version = "ArenaGlass/3.0"
+
+    def _json(self, code, obj):
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _static(self, name):
+        fname = "index.html" if name in ("", "/", "/index.html") else name.lstrip("/")
+        if fname not in STATIC_FILES:
+            return self._json(404, {"ok": False, "error": "not found"})
+        path = os.path.join(PWA_DIR, fname)
+        try:
+            with open(path, "rb") as f:
+                body = f.read()
+        except Exception:
+            return self._json(404, {"ok": False, "error": "pane file missing"})
+        ext = os.path.splitext(fname)[1]
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(ext, "application/octet-stream"))
+        self.send_header("Content-Length", str(len(body)))
+        # no-cache for shell files so visitors always get the current pane
+        self.send_header("Cache-Control", "no-cache" if ext in (".html", ".js") else "max-age=300")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        route = parsed.path
+        if route == "/healthz":
+            return self._json(200, {
+                "ok": True, "service": "arena-glass", "version": "v3",
+                "hwm": _hwm_state(),
+                "now": datetime.now(timezone.utc).isoformat(),
+            })
+        if route == "/health":
+            return self._json(200, {
+                "ok": True, "service": "arena-glass",
+                "engine": "up" if _omega_talk_up() else "down",
+                "contract": "transport-only",
+                "hwm": _hwm_state(),
+                "now": datetime.now(timezone.utc).isoformat(),
+            })
+        if route == "/events":
+            return self._events(parsed)
+        if route == "/atoms":
+            return self._atoms()
+        if route == "/guess":
+            return self._guess_form()
+        if route == "/version":
+            return self._json(200, {"service": "arena-glass", "version": "v3",
+                                    "contract": "MeTTa-max: transport only"})
+        return self._static(route)
+
+    def _atoms(self):
+        """Serve the checksummed arena-core library, same-origin, read-only."""
+        path = "{}/{}".format(MIRROR_DIR, "arena_core_v06.metta")
+        body = b""
+        try:
+            proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "cat", path],
+                                  capture_output=True, timeout=EXEC_TIMEOUT)
+            body = proc.stdout if proc.returncode == 0 else \
+                b"; library temporarily unreachable - honest empty, nothing faked\n"
+        except Exception:
+            # v3 fix (GLM 5.4 audit): docker down must not kill the connection
+            body = b"; library temporarily unreachable - honest empty, nothing faked\n"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _guess_form(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(GUESS_FORM_HTML)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(GUESS_FORM_HTML)
+
+    def _events(self, parsed):
+        qs = parse_qs(parsed.query)
+        bare = "hwm" not in qs
+        if bare:
+            start = _hwm_get(EVENTS_FILE)
+        else:
+            try:
+                start = int(qs["hwm"][0])
+            except Exception:
+                return self._json(400, {"ok": False, "error": "bad hwm"})
+            if start < 0:
+                return self._json(400, {"ok": False, "error": "bad hwm"})
+        t0 = time.monotonic()
+        events, raws, new_off, note = _read_mirror_tail(start)
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+        if events is None:
+            return self._json(502, {"ok": False, "error": note or "mirror unreachable",
+                                    "file": EVENTS_FILE})
+        if bare:
+            _hwm_set(EVENTS_FILE, new_off)
+        total = _total_lines()
+        # Superset body: serves BOTH pane contracts seen in the wild —
+        #   {events: [...]}  (parsed objects) and {delivered: [raw strings]}
+        #   + telemetry {total_lines, elapsed_ms}. No interpretation added.
+        body = {"ok": True, "file": EVENTS_FILE, "events": events,
+                "delivered": raws, "start": start, "hwm": new_off,
+                "count": len(events), "total_lines": total,
+                "elapsed_ms": elapsed_ms}
+        if note:
+            body["note"] = note
+        self._json(200, body)
+
+    def do_POST(self):
+        route = urlparse(self.path).path
+        if route == "/guess":
+            # v2: number-only contract — a guess IS a number in 0..1
+            return self._forward_talk(GUESS_PREFIX, "empty guess",
+                                      "guess payload over {} chars",
+                                      number_only=True)
+        if route != "/claim":
+            return self._json(404, {"ok": False, "error": "not found"})
+        return self._forward_talk(CLAIM_PREFIX, "empty claim",
+                                  "claim payload over {} chars")
+
+    def _forward_talk(self, prefix, empty_err, cap_err_fmt, number_only=False):
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except Exception:
+            return self._json(400, {"ok": False, "error": "bad length"})
+        if length > BODY_CAP:
+            return self._json(413, {"ok": False, "error": "body too large"})
+        body = self.rfile.read(length)
+
+        text = None
+        bad_pred = False
+        obj = None
+        try:
+            obj = json.loads(body.decode("utf-8"))
+        except Exception:
+            obj = None
+        try:
+            if isinstance(obj, dict):
+                # v3 fix: when number_only, free-text keys MUST NOT bypass the
+                # number contract (GLM 5.4 audit P1 — /guess "text" key leak).
+                if not number_only:
+                    for key in ("text", "claim", "message"):
+                        if isinstance(obj.get(key), str) and obj[key].strip():
+                            text = obj[key]
+                            break
+                # v2 guess: boolean/None pred is not a number.
+                if text is None and "pred" in obj:
+                    if isinstance(obj["pred"], bool) or obj["pred"] is None:
+                        bad_pred = True
+                    else:
+                        try:
+                            x = float(obj["pred"])
+                            if 0.0 <= x <= 1.0:
+                                text = "agent=public pred=" + repr(x)
+                            else:
+                                bad_pred = True
+                        except (TypeError, ValueError):
+                            bad_pred = True
+        except Exception:
+            pass
+        if text is None:
+            raw_text = body.decode("utf-8", "replace")
+            # form fallback (GET /guess pane / curl AC4): pred=0.42
+            # v2: /guess accepts ONLY a pred=; /claim keeps pred|text fallback
+            pat = (r"(?:^|&)pred=" if number_only
+                   else r"(?:^|&)(?:pred|text)=")
+            m = re.search(pat + r"([^&]*)", raw_text)
+            if m:
+                try:
+                    x = float(unquote_plus(m.group(1)))
+                    if 0.0 <= x <= 1.0:
+                        text = "agent=public pred=" + repr(x)
+                    else:
+                        bad_pred = True
+                except (TypeError, ValueError):
+                    bad_pred = True
+        if text is None:
+            if bad_pred or number_only:
+                # v2: a guess IS a number in 0..1 — reject everything else
+                # instead of leaking raw junk frames to Omega's atom feed
+                return self._json(400, {"ok": False,
+                                        "error": "guess must be a number in 0..1"})
+            text = raw_text
+        payload = text.strip()
+        if not payload:
+            return self._json(400, {"ok": False, "error": empty_err})
+        if len(payload) > PAYLOAD_CAP:
+            return self._json(413, {"ok": False, "error": cap_err_fmt.format(PAYLOAD_CAP)})
+        # forward VERBATIM through the omega-talk channel. One attempt.
+        frame = prefix + payload
+        data = json.dumps({"text": frame}).encode("utf-8")
+        req = urllib.request.Request(TALK_URL, data=data,
+                                     headers={"Content-Type": "application/json"},
+                                     method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=EXEC_TIMEOUT) as resp:
+                upstream = resp.read()
+        except Exception as exc:
+            detail = None
+            try:
+                detail = exc.read().decode("utf-8", "replace")[:400]  # type: ignore
+            except Exception:
+                pass
+            return self._json(502, {"ok": False, "error": "omega-talk unreachable",
+                                    "detail": detail or repr(exc)})
+        try:
+            reply = json.loads(upstream.decode("utf-8", "replace"))
+        except Exception:
+            reply = {"raw": upstream.decode("utf-8", "replace")[:2000]}
+        out = dict(reply) if isinstance(reply, dict) else {"reply": reply}
+        out["claim"] = payload                              # verbatim echo
+        out["transport"] = "glass passthrough (no interpretation)"
+        self._json(200, out)
+
+    def log_message(self, fmt, *args):  # quiet, journal-readable
+        # v3 hardening (WSL2 disk-I/O waves): per-request disk writes stall the
+        # accept loop under I/O bursts. Only errors and POSTs hit the disk.
+        s = fmt % args
+        if " 200 -" in s or " 304 -" in s:
+            return
+        try:
+            with open(LOG_FILE, "a", encoding="utf-8") as f:
+                f.write("{} {}\n".format(datetime.now(timezone.utc).isoformat(),
+                                         fmt % args))
+        except Exception:
+            pass
+
+
+def main():
+    server = ThreadingHTTPServer((BIND, PORT), GlassHandler)
+    server.daemon_threads = True
+    print("arena-glass v3 on {}:{}  contract=MeTTa-max (transport only)".format(BIND, PORT),
+          flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
