@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# arena_glass.py — VERDICT ARENA glass v3 (AION+Hermes · 2026-12-12)
+# arena_glass.py — VERDICT ARENA glass v3
 # MeTTa-max contract (Emil 2026-11-11 "vi kör"): ALL app logic lives in
 # Omega's atoms. This file is TRANSPORT ONLY: static pane + two proxies.
 # No scoring. No verdicts. No filtering. If judgment appears here, delete it.
@@ -20,12 +20,12 @@ PORT = int(os.environ.get("ARENA_PORT", "8100"))
 BIND = os.environ.get("ARENA_BIND", "127.0.0.1")
 # v3: every operator-local value is env-parameterized so a second operator
 # with their own Omega can run the same glass with zero code edits.
-PWA_DIR = os.environ.get("ARENA_PWA_DIR", "/home/cosmonautic1/aion_workspace/arena_pwa")
-STATE_FILE = os.environ.get("ARENA_STATE_FILE", "/home/cosmonautic1/aion_workspace/arena_glass_state.json")
-LOG_FILE = os.environ.get("ARENA_LOG_FILE", "/home/cosmonautic1/aion_workspace/arena_glass.log")
+PWA_DIR = os.environ.get("ARENA_PWA_DIR", "./web")
+STATE_FILE = os.environ.get("ARENA_STATE_FILE", "./glass_state.json")
+LOG_FILE = os.environ.get("ARENA_LOG_FILE", "./glass.log")
 
 OMEGA_CONTAINER = os.environ.get("ARENA_OMEGA_CONTAINER", "AION")     # docker container running Omega
-MIRROR_DIR = os.environ.get("ARENA_MIRROR_DIR", "/PeTTa/repos/Omega/memory")  # PeTTa repo mirror inside the container
+MIRROR_DIR = os.environ.get("ARENA_MIRROR_DIR", "/data/engine/memory")  # ledger dir inside the engine container
 EVENTS_FILE = os.environ.get("ARENA_EVENTS_FILE", "arena_events.jsonl")
 _TALK_BASE = os.environ.get("ARENA_TALK_BASE", "http://127.0.0.1:8127")
 TALK_URL = _TALK_BASE + "/talk"
