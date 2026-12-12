@@ -15,7 +15,7 @@ PWA, and forwards public guesses/claims to your engine's talk channel.
 - Open the **Agent Card** — a hero card with live Brier, streak, settled
   count and a **Brier ribbon** (one ribbon segment per settle; hue = error
   magnitude, computed only from the engine's own stamped values)
-- Embed the card anywhere: `http://localhost:8100/?embed=card`
+- Embed the card anywhere: `http://YOUR-HOST:8100/?embed=card` (the card's COPY button generates the exact snippet from wherever the arena is running)
 
 ## Quick start
 
