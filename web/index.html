@@ -193,6 +193,26 @@ a{color:var(--lilac)}
   #ac-ribbon{height:28px}
   .ac-stats .v{font-size:20px}
 }
+/* ---- v25 function buttons (1-line label style, matches .btn/.snav CSS) ---- */
+.btn-inline{background:var(--panel2);border:1px solid var(--lilac);color:var(--lilac);
+  font:inherit;font-size:10px;letter-spacing:1px;border-radius:999px;padding:1px 10px;
+  cursor:pointer;vertical-align:middle;display:inline-block;line-height:1.5;
+  text-transform:uppercase;white-space:nowrap;transition:border-color .2s,color .2s}
+.btn-inline:hover{color:var(--ink);border-color:#ff2bd6}
+.btn-inline:active{transform:translateY(1px)}
+.hbtn-row{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.hbtn-row .btn{font-size:9px;padding:4px 10px}
+.ev .evbtn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+  font-size:9px;letter-spacing:1px;border-radius:6px;padding:2px 8px;cursor:pointer}
+.ev .evbtn:hover{color:var(--ink);border-color:var(--lilac)}
+.evbtn-row{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
+@media (prefers-reduced-motion: reduce){
+  .btn-inline,.btn-inline:hover,.evbtn,.ev .evbtn{transition:none}
+  .btn-inline:active{transform:none}
+  .flash-done{animation:none!important}
+}
+@keyframes flashDone{0%{box-shadow:0 0 0 0 rgba(255,43,214,.65)}100%{box-shadow:0 0 0 12px rgba(255,43,214,0)}}
+.flash-done{animation:flashDone .5s ease-out}
 </style>
 </head>
 <body>
@@ -206,7 +226,8 @@ a{color:var(--lilac)}
   <span class="tag">wrong guesses never hidden</span>
   <span id="pulse-dot" title="feed pulse"></span>
   <span class="tag pulse-tag">feed age <b id="pl-age">-</b> &middot; read <b id="pl-ms">-</b></span>
-  <button class="btn alt" style="margin-left:auto" id="btn-full">FULL VIEW</button>
+  <button class="btn go" data-act="act-guess" style="margin-left:auto">PLACE A GUESS</button>
+  <button class="btn alt" id="btn-full">FULL VIEW</button>
 </header>
 
 <!-- ============ AGENT CARD (hero, data from live records only) ============ -->
@@ -447,16 +468,31 @@ function fmtRow(ev){
   if(ev.agent!==undefined)bits.push("by "+ev.agent);
   if(ev.sha16!==undefined)bits.push("sha16 "+ev.sha16);
   var body=(typeof ev.raw==="string")?ev.raw:(bits.length?bits.join(" - "):JSON.stringify(ev));
+  /* v25 row actions: only on rows with enough data; graceful nothing otherwise */
+  var btns=[];
+  if(typeof ev.sha16==="string"||typeof ev.basis_sha==="string"){
+    var sha=(ev.sha16!==undefined)?String(ev.sha16):String(ev.basis_sha);
+    btns.push('<button class="evbtn" data-copy-sha="'+sha+'">COPY SHA</button>');
+  }
+  if(ev.n!==undefined&&ev.n!==null){btns.push('<button class="evbtn" data-act="row-verify" data-row-n="'+ev.n+'">VERIFY</button>');}
+  if((classify(ev)==="SETTLE")&&(ev.n!==undefined&&ev.n!==null)){btns.push('<button class="evbtn" data-act="row-settle" data-row-n="'+ev.n+'">SETTLE VIEW</button>');}
+  var btnrow=btns.length?'<div class="evbtn-row">'+btns.join("")+'</div>':"";
   return '<div class="ev"><div class="top"><span class="ts">'+esc(firstTs(ev)||"&nbsp;")+'</span>'+chip(c)+
-    '</div><div class="desc">'+esc(d)+'</div><pre class="mono">'+esc(body)+'</pre></div>';
+    '</div><div class="desc">'+esc(d)+'</div><pre class="mono">'+esc(body)+'</pre>'+btnrow+'</div>';
 }
 function emptyState(label){
   /* honest empty: instead of promising a shape the pane cannot show, render one styled preview row */
+  var l=String(label||""), ctas=[];
+  /* v25 CTA: an honest empty gets working next-steps, not dead text */
+  if(/predict|guess/i.test(l))ctas.push('<button class="btn-inline" data-act="act-guess">PLACE THE FIRST PUBLIC GUESS</button>');
+  if(/atom|library/i.test(l))ctas.push('<button class="btn-inline" data-act="live-atoms">SEE THE ENGINE LIBRARY</button>');
+  if(!ctas.length)ctas.push('<button class="btn-inline" data-act="live-data">SEE THE LIVE RECORDS</button>');
+  ctas.push('<button class="btn-inline" data-act="openHowCaps">WHAT DOES THIS MEAN</button>');
   var ph='<div class="ev"><div class="top"><span class="ts">&ndash;</span><span class="chip">preview</span></div>'+
     '<div class="desc">this row will fill with a real '+esc(label)+' record</div>'+
     '<pre class="mono">&ndash;</pre></div>';
   return '<div class="empty"><span class="big">this is how '+esc(label)+' will look</span>'+ph+
-    'honest empty - nothing faked.</div>';
+    '<div class="hbtn-row">'+ctas.join("")+'</div>honest empty - nothing faked.</div>';
 }
 function feedPane(arr,label){
   if(!arr||!arr.length)return emptyState(label);
@@ -546,7 +582,8 @@ function renderAll(){
   document.getElementById("fh-hwm").textContent=S.hwm===null?"-":S.hwm;
   document.getElementById("fh-raw").textContent=S.rawQuarantine;
   document.getElementById("fh-total").textContent=(S.total<0?"-":S.total);
-  document.getElementById("sb-note").textContent=S.note?("note: "+S.note):"";
+  document.getElementById("sb-note").innerHTML=S.note?(esc("note: "+S.note)+
+    (/cap|trim|truncat|cursor|window/i.test(S.note)?' <button class="btn-inline" data-act="openHowCaps">WHAT DOES THIS MEAN</button>':"")):"";
 }
 /* ============ /events poll (client-owned cursor; never bare /events) ============ */
 var pollDelay=2000, cursor=null, bootPending=true;
@@ -707,9 +744,10 @@ var DECKS={
     {h:"Nothing faked",p:"A receipt is never manufactured to fill a gap. An empty archive is an <b>honest</b> archive."}],
     acts:[["SHOW RECEIPTS","live-receipts"]]},
   HOW:{title:"HOW IT WORKS",slides:[
-    {h:"The one-liner",p:"<b>Misses are measured.</b> A probability is published before the answer exists, settled when the timestamp arrives, and the honest squared distance is stamped for everyone."},
-    {h:"Seven record types",p:"PUBLISH before the answer - SETTLE when it answers - GATE when a guard protects a write - RECEIPT the stamp - SYNC two mirrors agree - DELTA the honest distance - RAW kept verbatim."},
-    {h:"For the judge",p:"Ask for any record: the <b>inputs are public</b> and the score is recomputable by hand. The dashboard cannot lie - it shows records that could be replayed to you directly."}],
+    {h:"The one-liner",p:"<b>Misses are measured.</b> A probability is published before the answer exists, settled when the timestamp arrives, and the honest squared distance is stamped for everyone. {{ACT:SEE THE LIVE RECORDS|live-data}}"},
+    {h:"Seven record types",p:"PUBLISH before the answer - SETTLE when it answers - GATE when a guard protects a write - RECEIPT the stamp - SYNC two mirrors agree - DELTA the honest distance - RAW kept verbatim. {{ACT:LIST THE RECORD TYPES|live-tax}}"},
+    {h:"For the judge",p:"Ask for any record: the <b>inputs are public</b> and the score is recomputable by hand. The dashboard cannot lie - it shows records that could be replayed to you directly. {{ACT:PUBLISH A PREDICTION|act-guess}}"},
+    {h:"Cursors and caps",p:"The feed is read with a <b>cursor</b>: a bookmark (high-water mark) of the last line already seen, so nothing is read twice and nothing is skipped. Records are served in <b>capped windows</b> - a pane shows the newest slice, the rest stays in the archive. That is why notes sometimes say a view was trimmed. {{ACT:SEE THE FEED BOOKMARK|live-feed}} {{ACT:SHOW THE ARCHIVE|live-archive}}"}],
     acts:[["SHOW THE RECORD TYPES","live-tax"]]},
   TREND:{title:"ACCURACY TREND",slides:[
     {h:"The score curve",p:"Every settlement carries an <b>honest distance</b>. The curve is the last settled scores in order - no smoothing, no cherry-picking window."},
@@ -729,10 +767,14 @@ var DECKS={
 };
 var openTile=null,slideIdx=0;
 var modal=document.getElementById("modal");
+function slideText(t){ /* {{ACT:LABEL|act}} markers become real inline buttons in the text flow */
+  return String(t).replace(/\{\{ACT:([^|}]+)\|([^}]+)\}\}/g,
+    function(m,label,actName){return ' <button class="btn-inline" data-act="'+actName+'">'+esc(label)+'</button>';});
+}
 function renderSlide(){
   var deck=DECKS[openTile]; if(!deck)return;
   document.getElementById("mslides").innerHTML=deck.slides.map(function(s,i){
-    return '<div class="slide'+(i===slideIdx?" on":"")+'"><h4>'+s.h+'</h4><p>'+s.p+'</p></div>';
+    return '<div class="slide'+(i===slideIdx?" on":"")+'"><h4>'+s.h+'</h4><p>'+slideText(s.p)+'</p></div>';
   }).join("");
   document.getElementById("mdots").innerHTML=deck.slides.map(function(s,i){
     return '<div class="dot'+(i===slideIdx?" on":"")+'" data-i="'+i+'"></div>';
@@ -776,6 +818,50 @@ document.getElementById("mnext").addEventListener("click",function(){
 document.getElementById("macts").addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b)return; act(b.dataset.act);
 });
+/* v25: copyFlash - one-line feedback on any copy button; honors prefers-reduced-motion */
+function copyFlash(btn,text){
+  var label=btn.textContent, done=btn.getAttribute("data-copied")?btn.getAttribute("data-copied"):"COPIED";
+  function fin(){btn.textContent=done;}
+  function restore(){btn.textContent=label;}
+  try{
+    if(navigator.clipboard?navigator.clipboard.writeText:false){navigator.clipboard.writeText(text).then(fin,restore);}
+    else{var t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";
+      document.body.appendChild(t);t.select();try{document.execCommand("copy");fin();}catch(e){restore();}
+      document.body.removeChild(t);}
+  }catch(e){restore();}
+  var rm=false;
+  try{if(window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)").matches:false)rm=true;}catch(e){}
+  setTimeout(restore,rm?1200:900);
+}
+/* v25 GLOBAL DELEGATOR: every [data-act]/[data-copy-sha] button on the page, from slide text to row, clicks to a live handler */
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("button");
+  if(!b)return;
+  if(b.closest("#macts"))return; /* the action strip has its own listener; no double dispatch */
+  if(b.getAttribute("data-copy-sha")!==null){ev.preventDefault();copyFlash(b,b.getAttribute("data-copy-sha"));return;}
+  var a=b.getAttribute("data-act");
+  if(!a)return;
+  ev.preventDefault();
+  var md=$id("modal"); /* acts land in the deck window - if it is closed (banner CTA, tile CTA, fullview rows) open a deck first so every button lands visibly */
+  if(md&&!md.classList.contains("on"))openModal("LIVE");
+  if(a==="row-verify"||a==="row-settle"){ /* v25: row handles - verify set for THIS record / settle record first, live history only */
+    var rn=Number(b.getAttribute("data-row-n")); if(isNaN(rn))return;
+    openModal((a==="row-verify")?"VERIFY":"SETTLES"); slideIdx=0; renderSlide();
+    var ve=$id("mbody");
+    var list=(S.history||[]).filter(function(e){return e.n===rn&&(a==="row-verify"||classify(e)==="SETTLE");});
+    if(ve)ve.innerHTML=(list.length?feedPane(list.slice(-8).reverse(),"records n="+rn):emptyState("records n="+rn))+ve.innerHTML;
+    return;
+  }
+  if(a==="openHowCaps"){ /* v25: open the HOW deck on the cursors-and-caps slide */
+    openModal("HOW");
+    var hl=DECKS.HOW.slides.length,hi=-1,i;
+    for(i=0;i<hl;i++){if(/cursor/i.test(DECKS.HOW.slides[i].p) === true && /cap/i.test(DECKS.HOW.slides[i].p) === true){hi=i;break;}}
+    if(hi>-1){slideIdx=hi;renderSlide();}
+    return;
+  }
+  act(a); /* everything else is an existing deck-act name; the dispatcher owns it */
+});
+
 function renderModalLive(){
   var el=document.getElementById("mbody"); if(!openTile)return;
   if(openTile==="LIVE")el.innerHTML=feedPane(S.history.slice(-30).reverse(),"live records")+kvPane();
@@ -876,6 +962,15 @@ function act(a){
       }else{n.innerHTML="the endpoint did not answer (yet). honest empty - nothing faked.";}
     }
     if(atomsCache.lines)draw(atomsCache.lines); else loadAtoms(draw);
+    /* v25: COPY LIBRARY - the raw checksummed body, one click to the clipboard */
+    var lib=document.createElement("button");
+    lib.className="btn-inline"; lib.setAttribute("data-copied","COPIED");
+    lib.textContent="COPY LIBRARY";
+    lib.style.margin="6px 0 10px 0";
+    lib.addEventListener("click",function(){copyFlash(lib,atomsCache.raw?atomsCache.raw:"");});
+    var anchor=document.getElementById("atoms-note");
+    if(anchor?anchor.parentNode:false)anchor.parentNode.insertBefore(lib,anchor.nextSibling);
+
   }else if(a==="live-tax"){
     el.innerHTML=CHIP_ORDER.map(function(t){
       return '<div class="ev"><div class="top">'+chip(t)+'</div><div class="desc">'+esc(TABS_DESC[t])+'</div></div>';
@@ -1197,6 +1292,18 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
   function lastStampedStreak(){
     var a=card.window.filter(function(e){return e.streak_after!==undefined&&e.streak_after!==null;});
     return a.length?Number(a[a.length-1].streak_after):null;
+  }
+  function cardCopyWiring(){ /* v25: embed COPY + SHARE buttons next to #ac-embed-code */
+    var box=$id("ac-embed-code");if(!box)return;
+    var row=document.createElement("div");
+    row.style.cssText="display:flex;gap:8px;margin:8px 0 4px 0;flex-wrap:wrap";
+    row.innerHTML='<button class="btn-inline" data-copied="COPIED">COPY EMBED</button>'+
+      '<button class="btn-inline" data-copied="COPIED">SHARE CARD URL</button>';
+    var buttons=row.querySelectorAll("button");
+    function cardShareUrl(){var u=location.href;return /[?&]embed=card/.test(u)?u:(u+(u.indexOf("?")<0?"?":"&")+"embed=card");} /* share always carries the card parameter */
+    buttons[0].addEventListener("click",function(){copyFlash(buttons[0],(box.textContent||""));});
+    buttons[1].addEventListener("click",function(){copyFlash(buttons[1],cardShareUrl());});
+    box.parentNode.insertBefore(row,box);
   }
   function cardBoot(){ /* same bounded tail as the shell boot; never a bare /events call */
     fetch("/healthz").then(function(r){return r.json();}).then(function(h){
