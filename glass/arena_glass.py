@@ -378,7 +378,12 @@ class GlassHandler(BaseHTTPRequestHandler):
 
             cands.append(_os.path.join(mdir, efile))
 
-        # no hardcoded operator host paths in shipped code (public-surface rule)
+        # optional host-side ledger copy (generic env; no hardcoded op paths)
+        _local = _os.environ.get('ARENA_LOCAL_LEDGER', '')
+
+        if _local:
+
+            cands.append(_local)
 
         for c in cands:
 
