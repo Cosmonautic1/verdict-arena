@@ -298,12 +298,354 @@ class GlassHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    # ---------- MULTI-OMEGA competition endpoints (v28) ----------
+
+    # Transport-only: relay + count + raw relay. The glass computes NO verdicts;
+
+    # all scoring lives in each agent's own atoms (MeTTa-max).
+
+    def _mo_send_json(self, payload, code=200):
+
+        import json as _js
+
+        try:
+
+            body = _js.dumps(payload, ensure_ascii=False).encode('utf-8', 'replace')
+
+        except Exception:
+
+            body = b'{"ok": false, "error": "json encode failed"}'
+
+        self.send_response(code)
+
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+
+        self.send_header('Content-Length', str(len(body)))
+
+        self.send_header('Cache-Control', 'no-store')
+
+        self.end_headers()
+
+        try:
+
+            self.wfile.write(body)
+
+        except Exception:
+
+            pass
+
+        return
+
+    def _mo_ledger_path(self):
+
+        import os as _os
+
+        cands = []
+
+        mdir = _os.environ.get('ARENA_MIRROR_DIR', '')
+
+        efile = _os.environ.get('ARENA_EVENTS_FILE', 'arena_events.jsonl')
+
+        if mdir:
+
+            cands.append(_os.path.join(mdir, efile))
+
+        cands.append('/home/cosmonautic1/omega_memory_extract/arena_events.jsonl')
+
+        for c in cands:
+
+            try:
+
+                if c and _os.path.isfile(c):
+
+                    return c
+
+            except Exception:
+
+                pass
+
+        return None
+
+    def _mo_read_agents(self):
+
+        import re as _re, json as _js, os as _os
+
+        ledger = self._mo_ledger_path()
+
+        if not ledger:
+
+            return None
+
+        try:
+
+            size = _os.path.getsize(ledger)
+
+        except Exception:
+
+            size = -1
+
+        raws = []
+
+        try:
+
+            with open(ledger, 'r', encoding='utf-8', errors='replace') as f:
+
+                for ln in f:
+
+                    ln = ln.rstrip('\n')
+
+                    if ln.strip():
+
+                        raws.append(ln)
+
+                    if len(raws) >= 20000:
+
+                        break
+
+        except Exception:
+
+            return None
+
+        tag_re = _re.compile(r'agent=([A-Za-z0-9_.:\-]{1,64})')
+
+        tag_ok = _re.compile(r'^[A-Za-z0-9_.:\-]{1,64}$')
+
+        tags = {}
+
+        order = []
+
+        n = 0
+
+        for raw in raws:
+
+            n += 1
+
+            tag = None
+
+            m2 = tag_re.search(raw)
+
+            if m2:
+
+                tag = m2.group(1)
+
+            else:
+
+                try:
+
+                    j = _js.loads(raw)
+
+                    if isinstance(j, dict):
+
+                        a = j.get('agent')
+
+                        if isinstance(a, str) and tag_ok.match(a):
+
+                            tag = a
+
+                except Exception:
+
+                    pass
+
+            if tag:
+
+                if tag not in tags:
+
+                    tags[tag] = []
+
+                    order.append(tag)
+
+                tags[tag].append(raw)
+
+        self._mo_read_agents_last_raws = raws
+
+        return {'ledger': ledger, 'size': size, 'total_lines': n,
+
+                'tags': tags, 'order': order}
+
+    def _mo_line_ts(self, raw):
+
+        import json as _js, re as _re
+
+        try:
+
+            j = _js.loads(raw)
+
+            if isinstance(j, dict):
+
+                for k in ('ts', 'pred_ts', 'settled_ts', 'created_at', 't'):
+
+                    v = j.get(k)
+
+                    if isinstance(v, str):
+
+                        return v
+
+        except Exception:
+
+            pass
+
+        m3 = _re.search(r'\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+', raw)
+
+        return m3.group(0) if m3 else None
+
+    def _agents_endpoint(self, upath, query):
+
+        from urllib.parse import parse_qs as _mopq
+
+        q = _mopq(query or '')
+
+        data = self._mo_read_agents()
+
+        if data is None:
+
+            return self._mo_send_json({'ok': False, 'error': 'ledger not readable',
+
+                'hint': 'ARENA_MIRROR_DIR/ARENA_EVENTS_FILE', 'transport_only': True,
+
+                'all_scoring_stays_in_each_agents_atoms': True})
+
+        if upath == '/agents':
+
+            agents = []
+
+            for t in data['order']:
+
+                rows = data['tags'][t]
+
+                tss = [self._mo_line_ts(r) for r in rows]
+
+                tss = [x for x in tss if x]
+
+                agents.append({'tag': t, 'count': len(rows),
+
+                    'first_ts': tss[0] if tss else None,
+
+                    'last_ts': tss[-1] if tss else None})
+
+            return self._mo_send_json({'ok': True,
+
+                'glass': 'transport-only telemetry: counting is not judgment',
+
+                'all_scoring_stays_in_each_agents_atoms': True,
+
+                'tag_rule': 'legacy agent= tag wins over JSON agent field',
+
+                'ledger_bytes': data['size'],
+                # public-surface rule: no host/mirror paths in client responses
+
+                'total_lines': data['total_lines'], 'agents': agents,
+
+                'agent_count': len(agents)})
+
+        if upath == '/agents/raw':
+
+            agent = (q.get('agent') or [''])[0]
+
+            try:
+
+                limit = int((q.get('limit') or ['200'])[0])
+
+            except Exception:
+
+                limit = 200
+
+            limit = max(1, min(limit, 1000))
+
+            if agent not in data['tags']:
+
+                return self._mo_send_json({'ok': False, 'agent': agent,
+
+                    'error': 'unknown or untagged agent',
+
+                    'known_tags': data['order']})
+
+            rows = data['tags'][agent]
+
+            sel = rows[-limit:]
+
+            return self._mo_send_json({'ok': True, 'agent': agent,
+
+                'count_returned': len(sel),
+
+                'count_total_for_agent': len(rows),
+
+                'limit': limit,
+
+                'window_rule': 'last N tagged lines, oldest first',
+
+                'lines': sel,
+
+                'note': 'raw ledger lines verbatim; no interpretation added'})
+
+        if upath == '/arena/replay':
+
+            try:
+
+                window = int((q.get('window') or ['20'])[0])
+
+            except Exception:
+
+                window = 20
+
+            window = max(1, min(window, 100))
+
+            settle_rows = []
+
+            for raw in self._mo_read_agents_last_raws:
+
+                is_settle = False
+
+                try:
+
+                    j = _js.loads(raw)
+
+                    if isinstance(j, dict):
+
+                        is_settle = str(j.get('type', '')).upper() == 'SETTLE'
+
+                except Exception:
+
+                    is_settle = 'SETTLE' in raw
+
+                if is_settle:
+
+                    settle_rows.append(raw)
+
+            sel = settle_rows[-window:]
+
+            return self._mo_send_json({'ok': True,
+
+                'mode': 'held-out replay transport',
+
+                'fixed_window': 'last K settled lines, oldest first',
+
+                'window_size': len(sel),
+
+                'total_settled_hits_in_ledger': len(settle_rows),
+
+                'lines': sel,
+
+                'note': 'stamped values relayed verbatim; realized outcome shown as stamped or unresolved; glass judges nothing'})
+
+        return self._mo_send_json({'ok': False, 'error': 'unknown agents route'})
+
+
     def do_GET(self):
+
+        # ---- MULTI-OMEGA (v28) transport-only competition routes ----
+
+        from urllib.parse import urlparse as _moup
+
+        _mo_u = _moup(self.path)
+
+        if _mo_u.path in ('/agents', '/agents/raw', '/arena/replay'):
+
+            return self._agents_endpoint(_mo_u.path, _mo_u.query)
         parsed = urlparse(self.path)
         route = parsed.path
         if route == "/healthz":
             return self._json(200, {
-                "ok": True, "service": "arena-glass", "version": "v3",
+                "ok": True, "service": "arena-glass", "version": "v4-hiomega",
                 "hwm": _hwm_state(),
                 "now": datetime.now(timezone.utc).isoformat(),
             })
