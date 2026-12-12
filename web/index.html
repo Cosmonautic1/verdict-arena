@@ -11,9 +11,9 @@
 :root{
   --bg:#120b1f; --bg2:#1a1030; --panel:#221536; --panel2:#2b1b44;
   --ink:#e8e0f5; --dim:#8f7fb0; --faint:#5d5178;
-  --blue:#3b82f6; --green:#22c55e; --yellow:#eab308;
+  --blue:#3b82f6; --green:#22c55e; --yellow:#22d3ee;
   --lilac:#a78bfa; --grey:#6b7280; --orange:#f97316;
-  --line:#3a2a55; --ok:#22c55e; --warn:#eab308; --bad:#ef4444;
+  --line:#3a2a55; --ok:#22c55e; --warn:#22d3ee; --bad:#ef4444;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:"SF Mono",Consolas,monospace;
@@ -36,7 +36,7 @@ h1 .thin{color:var(--dim);font-weight:400}
   letter-spacing:1px;border:1px solid;margin-left:auto}
 .c-PREDICT{color:var(--blue);border-color:var(--blue);background:#3b82f61a}
 .c-SETTLE{color:var(--green);border-color:var(--green);background:#22c55e1a}
-.c-GATE{color:var(--yellow);border-color:var(--yellow);background:#eab3081a}
+.c-GATE{color:var(--yellow);border-color:var(--yellow);background:#22d3ee1a}
 .c-RECEIPT{color:var(--lilac);border-color:var(--lilac);background:#a78bfa1a}
 .c-SYNC{color:var(--grey);border-color:var(--grey);background:#6b72801a}
 .c-DELTA{color:var(--orange);border-color:var(--orange);background:#f973161a}
@@ -213,6 +213,232 @@ a{color:var(--lilac)}
 }
 @keyframes flashDone{0%{box-shadow:0 0 0 0 rgba(255,43,214,.65)}100%{box-shadow:0 0 0 12px rgba(255,43,214,0)}}
 .flash-done{animation:flashDone .5s ease-out}
+/* ==================== v32 TILE FAMILY PASS (Emil: cooler tiles, Agent Card benchmark) ==================== */
+/* families: oscilloscope | arena | ledger | agents-grid | versus | reel | lattice | seismo | chain | vault | deck
+   no gold anywhere (purple/lilac/electric only) - glass untouched - reduced-motion statics at block end */
+.tile{position:relative;overflow:hidden}
+.fx-abs{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:0}
+.tile .body,.tile h3,.tile .hint{position:relative;z-index:1}
+/* --- fam:oscilloscope (LIVE + FEED) --- */
+.fx-scope{background:repeating-linear-gradient(0deg,rgba(224,176,255,.045) 0 1px,transparent 1px 3px);mix-blend-mode:screen}
+[data-tile="LIVE"],[data-tile="FEED"]{background:radial-gradient(120% 80% at 50% -30%,rgba(59,130,246,.12),transparent 55%),linear-gradient(180deg,rgba(14,12,25,.35),transparent),var(--panel,#12121f)}
+.fx-sweep{position:absolute;top:-20%;bottom:-20%;width:32%;left:-34%;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,transparent,rgba(125,211,252,.10),rgba(255,43,214,.06),transparent);
+  mix-blend-mode:screen;animation:fxSweep 5.5s linear infinite}
+@keyframes fxSweep{0%{left:-34%}100%{left:102%}}
+.fx-live-dot{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;z-index:2;
+  background:#7dd3fc;box-shadow:0 0 6px #7dd3fc,0 0 14px rgba(59,130,246,.85);opacity:.9;
+  transition:opacity .9s linear,transform .85s linear}
+[data-tile="LIVE"][data-tile="FEED"] .chip{font-size:6px}
+/* --- fam:arena (SCOREBOARD + TOURNEY + rank rows) --- */
+[data-tile="SCOREBOARD"],[data-tile="TOURNEY"]{background:radial-gradient(130% 90% at 50% -25%,rgba(255,43,214,.15),transparent 55%),linear-gradient(180deg,rgba(14,12,25,.25),transparent),var(--panel,#12121f)}
+.lbrow{display:grid;grid-template-columns:2.3em 1fr minmax(78px,auto) minmax(46px,auto) minmax(52px,auto) minmax(58px,auto);gap:6px;align-items:center;
+  padding:7px 10px;border:1px solid var(--line,rgba(255,255,255,.09));border-radius:9px;margin:5px 0;font-size:10.5px;
+  background:linear-gradient(180deg,rgba(196,181,253,.06),rgba(10,9,18,.25))}
+.lbrow.lbhead{border-style:dashed;font-size:8px;letter-spacing:1px;color:var(--dim,#8a8f98);background:transparent;margin-bottom:7px}
+.lbrow.medal-1{border-color:rgba(255,43,214,.60);box-shadow:0 0 14px rgba(255,43,214,.22),inset 0 0 22px rgba(255,43,214,.05);animation:leaderBurn 2.6s ease-in-out infinite}
+.lbrow.medal-2{border-color:rgba(199,125,255,.48);box-shadow:0 0 9px rgba(199,125,255,.18)}
+.lbrow.medal-3{border-color:rgba(124,58,237,.44);box-shadow:0 0 7px rgba(124,58,237,.16)}
+@keyframes leaderBurn{0%,100%{box-shadow:0 0 9px rgba(255,43,214,.16),inset 0 0 16px rgba(255,43,214,.03)}50%{box-shadow:0 0 20px rgba(255,43,214,.32),inset 0 0 26px rgba(255,43,214,.07)}}
+.medal{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;vertical-align:middle}
+.medal-1{background:conic-gradient(from 210deg,#ff2bd6,#7c3aed,#ff2bd6);box-shadow:0 0 8px rgba(255,43,214,.55)}
+.medal-2{background:conic-gradient(from 210deg,#c77dff,#60a5fa,#c77dff);box-shadow:0 0 6px rgba(199,125,255,.45)}
+.medal-3{background:conic-gradient(from 210deg,#7c3aed,#3b82f6,#7c3aed);box-shadow:0 0 5px rgba(124,58,237,.4)}
+.rank-up,.rank-down,.rank-same{font-size:9px;margin-left:5px;letter-spacing:1px}
+.rank-up{color:#7dd3fc;text-shadow:0 0 6px rgba(125,211,252,.7)}
+.rank-down{color:#ff2bd6;text-shadow:0 0 6px rgba(255,43,214,.6)}
+.rank-same{color:var(--dim,#8a8f98);opacity:.5}
+.rank-shift{display:inline-block;animation:rankPop .5s ease-out}
+@keyframes rankPop{0%{transform:translateY(3px);opacity:0}100%{transform:translateY(0);opacity:1}}
+/* --- fam:ag-grid (MYAGENTS mini agent-cards) --- */
+.ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:6px}
+.ag-mini{position:relative;border:1px solid var(--line,rgba(255,255,255,.09));border-radius:12px;padding:12px 8px 9px;text-align:center;overflow:hidden;
+  background:linear-gradient(180deg,rgba(20,17,34,.65),rgba(10,9,18,.35))}
+.ag-mini .aura{position:absolute;inset:-45%;content:"";pointer-events:none;opacity:.15;
+  background:conic-gradient(from 0deg,var(--aura,#7c3aed),transparent 30%,var(--aura,#7c3aed) 60%,transparent 78%);
+  animation:auraSpin 7s linear infinite}
+@keyframes auraSpin{to{transform:rotate(1turn)}}
+.ag-mini .hex{position:relative;width:36px;height:40px;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:linear-gradient(160deg,rgba(59,130,246,.40),rgba(255,43,214,.28));color:#fff;font-weight:700;font-size:12px;
+  text-shadow:0 0 6px rgba(224,176,255,.8)}
+.ag-mini .tagline{position:relative;font-size:11px;color:var(--ink,#e8e6f0);word-break:break-all;line-height:1.25}
+.ag-mini .sub{position:relative;font-size:9px;color:var(--dim,#8a8f98);margin-top:3px;letter-spacing:.4px}
+/* --- fam:ledger (PREDICTS/SETTLES/VERIFY/RECEIPTS stamped plates) --- */
+[data-tile="PREDICTS"],[data-tile="SETTLES"],[data-tile="VERIFY"],[data-tile="RECEIPTS"]{background:linear-gradient(180deg,rgba(139,92,246,.09),transparent 50%),linear-gradient(180deg,rgba(12,11,20,.3),transparent),var(--panel,#12121f)}
+[data-tile="PREDICTS"] .ev,[data-tile="SETTLES"] .ev,[data-tile="VERIFY"] .tag,[data-tile="RECEIPTS"] .ev{border:1px solid var(--line,rgba(255,255,255,.09));border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 2px 6px rgba(0,0,0,.35);background:linear-gradient(180deg,rgba(196,181,253,.055),rgba(10,9,18,.18))}
+[data-tile="PREDICTS"] .mono,[data-tile="SETTLES"] .mono,[data-tile="RECEIPTS"] .mono{color:rgba(216,205,255,.92);text-shadow:0 1px 0 rgba(0,0,0,.75),0 -1px 0 rgba(255,255,255,.055)}
+[data-tile="SETTLES"] .chip{border-radius:50%;min-width:38px;height:38px;padding:0 2px;display:inline-flex;align-items:center;justify-content:center;
+  border:2px solid rgba(255,43,214,.72);color:#ffb3ec;text-transform:uppercase;font-size:7px;letter-spacing:.6px;
+  box-shadow:0 0 8px rgba(255,43,214,.25),inset 0 0 6px rgba(255,43,214,.12);
+  animation:sealPress .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes sealPress{0%{transform:scale(1.9) rotate(-14deg);opacity:0;filter:blur(2px)}60%{transform:scale(.92) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)
+}}/* --- fam:versus (H2H) --- */
+.h2h-wrap{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:2px 0}
+.h2h-side{border:1px solid var(--line,rgba(255,255,255,.09));border-radius:10px;padding:8px 10px;font-size:11px;
+  background:linear-gradient(180deg,rgba(10,9,18,.35),transparent)}
+.h2h-side.pub{border-color:rgba(59,130,246,.4);background:linear-gradient(180deg,rgba(59,130,246,.07),transparent)}
+.h2h-side.om{border-color:rgba(124,58,237,.45);background:linear-gradient(180deg,rgba(124,58,237,.09),transparent)}
+.h2h-vs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 2px}
+.h2h-vs span{font-weight:800;font-size:11px;letter-spacing:2px;color:#ff2bd6;text-shadow:0 0 10px rgba(255,43,214,.65)}
+.h2h-vs .bolt{width:13px;height:22px;background:linear-gradient(180deg,#7dd3fc,#ff2bd6);
+  clip-path:polygon(62% 0,18% 47%,44% 52%,32% 100%,82% 41%,52% 38%,74% 0);box-shadow:0 0 10px rgba(125,211,252,.45)}
+.modal-shake{animation:h2hShake .42s ease-out}
+@keyframes h2hShake{0%{transform:translate(0)}22%{transform:translate(2px,-1px)}40%{transform:translate(-2px,1px)}65%{transform:translate(1px,-.5px)}100%{transform:translate(0)}}
+/* --- fam:reel (REPLAY film-real archive projector) --- */
+.reel{position:relative;margin-top:8px;border:1px solid var(--line,rgba(255,255,255,.09));border-radius:10px;overflow:hidden;
+  padding:14px 8px 12px;background:linear-gradient(180deg,rgba(5,4,10,.55),rgba(10,9,18,.3))}
+.reel::before,.reel::after{content:"";position:absolute;left:8px;right:8px;height:5px;border-radius:3px;
+  background:repeating-linear-gradient(90deg,rgba(196,181,253,.38) 0 6px,transparent 6px 14px)}
+.reel::before{top:4px}.reel::after{bottom:4px}
+.reel .fx-grain{background-image:radial-gradient(rgba(224,176,255,.16) 1px,transparent 1px);background-size:3px 3px;opacity:.5;animation:grainShift 1.2s steps(3) infinite}
+@keyframes grainShift{0%{background-position:0 0}33%{background-position:1px .5px}66%{background-position:.5px 1px}100%{background-position:0 0}}
+.reel .fx-cone{background:radial-gradient(58% 64% at 50% 0,rgba(196,181,253,.20),transparent 72%)}
+.reel table tr td{transition:background .25s}
+.reel table tr:hover td{background:rgba(196,181,253,.10);text-shadow:0 0 8px rgba(196,181,253,.35)}
+/* --- fam:lattice (ATOMS crystal vault) --- */
+[data-tile="ATOMS"]{background:radial-gradient(105% 75% at 50% -10%,rgba(59,130,246,.13),transparent 60%),linear-gradient(180deg,rgba(12,11,20,.28),transparent),var(--panel,#12121f)}
+.fx-lattice{background-image:linear-gradient(rgba(125,211,252,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(125,211,252,.075) 1px,transparent 1px);
+  background-size:14px 14px;-webkit-mask-image:radial-gradient(85% 85% at 50% 15%,#000,transparent 88%);mask-image:radial-gradient(85% 85% at 50% 15%,#000,transparent 88%)}
+.luma{background:radial-gradient(42% 42% at 28% 38%,rgba(224,176,255,.11),transparent 70%),radial-gradient(36% 36% at 72% 62%,rgba(125,211,252,.11),transparent 70%);animation:lumaShimmer 6s ease-in-out infinite}
+@keyframes lumaShimmer{0%,100%{opacity:.55}50%{opacity:1}}
+.atom-orbit{position:absolute;width:62px;height:62px;right:6px;top:4px;pointer-events:none;animation:orbitTurn 9s linear infinite}
+@keyframes orbitTurn{to{transform:rotate(1turn)}}
+.atom-orbit .glyph{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-size:12px;color:#c4b5fd;text-shadow:0 0 9px rgba(196,181,253,.85)}
+/* --- fam:seismo (TREND living sparkline) --- */
+.trendcv{filter:drop-shadow(0 0 4px rgba(167,139,250,.5))}
+/* --- fam:chain (PROVENANCE) --- */
+.chain{display:flex;gap:4px;align-items:center;margin:7px 0 1px;position:relative;z-index:1}
+.chain i{width:16px;height:9px;border:2px solid rgba(167,139,250,.45);border-radius:5px;opacity:.3;
+  transition:opacity .4s,box-shadow .4s,background .4s,border-color .4s}
+.chain i.lit{opacity:1;border-color:#c77dff;background:rgba(199,125,255,.14);box-shadow:0 0 9px rgba(199,125,255,.6)}
+.chain .chain-hint{font-size:8px;letter-spacing:1px;color:var(--dim,#8a8f98);margin-left:5px}
+/* --- fam:vault (ARCHIVE deep stack) --- */
+[data-tile="ARCHIVE"]{background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 58%),linear-gradient(180deg,rgba(12,11,20,.3),transparent),var(--panel,#12121f)}
+.fx-plates{left:9px;right:9px;top:auto;height:44%;transform:perspective(120px) rotateX(28deg);transform-origin:bottom;
+  background:repeating-linear-gradient(180deg,rgba(196,181,253,.11) 0 6px,rgba(0,0,0,.25) 6px 7px,transparent 7px 13px);
+  opacity:.6;-webkit-mask-image:linear-gradient(180deg,transparent,#000 55%);mask-image:linear-gradient(180deg,transparent,#000 55%)}
+.fx-fog{background:linear-gradient(180deg,transparent 30%,rgba(10,9,18,.55) 92%)}
+/* --- fam:deck (HOW readability-first frame) --- */
+[data-tile="HOW"]{background:linear-gradient(180deg,rgba(196,181,253,.05),transparent 40%),var(--panel,#12121f)}
+.deck-frame{pointer-events:none}
+.deck-frame b{position:absolute;width:12px;height:12px;border-color:rgba(199,125,255,.55);border-style:solid;border-width:0}
+.deck-frame b:nth-child(1){top:5px;left:6px;border-width:2px 0 0 2px;border-radius:8px 0 0 0}
+.deck-frame b:nth-child(2){top:5px;right:6px;border-width:2px 2px 0 0;border-radius:0 8px 0 0}
+.deck-frame b:nth-child(3){bottom:5px;left:6px;border-width:0 0 2px 2px;border-radius:0 0 0 8px}
+.deck-frame b:nth-child(4){bottom:5px;right:6px;border-width:0 2px 2px 0;border-radius:0 0 8px 0}
+/* --- reduced motion: every animated family gets its static state --- */
+@media (prefers-reduced-motion: reduce){
+  .fx-sweep,.fx-grain,.ag-mini .aura,.luma,.atom-orbit,.lbrow.medal-1,.modal-shake,
+  [data-tile="SETTLES"] .chip,.rank-shift{animation:none!important}
+  .chain i{transition:none}
+  .reel table tr td{transition:none}
+}
+/* --- mobile <=720px: keep readable, drop heavy fx --- */
+@media (max-width:720px){
+  .lbrow{grid-template-columns:1.9em 1fr auto;font-size:10px}
+  .lbrow.lbhead span:nth-child(n+4){display:none}
+  .fx-sweep,.fx-plates,.fx-fog,.atom-orbit,.deck-frame{display:none}
+  .ag-grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
+  [data-tile="SETTLES"] .chip{min-width:30px;height:30px;font-size:6px}
+}
+/* ==================== end v32 TILE FAMILY PASS ==================== */
+
+/* ===== TILE COOLNESS PASS v32 - per-family signature layers ===== */
+.fx-abs{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden;z-index:0}
+.tile{position:relative}
+.tile>*:not(.fx-abs):not(.fx-sweep){position:relative;z-index:1}
+/* LIVE/FEED - oscilloscope: scanline sweep + racing signal dots */
+.fx-scope{background:repeating-linear-gradient(0deg,rgba(167,139,250,.045) 0 1px,transparent 1px 4px),radial-gradient(120% 70% at 50% 100%,rgba(96,165,250,.10),transparent 60%);mix-blend-mode:screen}
+@keyframes scopePulse{0%,100%{opacity:.5}50%{opacity:1}}
+.fx-sweep{position:absolute;top:0;bottom:0;width:34%;left:-40%;pointer-events:none;z-index:0;background:linear-gradient(90deg,transparent,rgba(167,139,250,.13),rgba(96,165,250,.09),transparent);animation:sweepX 3.4s linear infinite}
+@keyframes sweepX{to{left:108%}}
+@keyframes signalRace{0%{transform:translate(-10px,-50%);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translate(210px,-50%);opacity:0}}
+.fx-live .ev{position:relative;overflow:hidden}
+.fx-live .ev::after{content:"";position:absolute;top:50%;left:0;width:5px;height:5px;border-radius:50%;background:#a78bfa;box-shadow:0 0 9px rgba(167,139,250,.95);animation:signalRace 2.8s linear infinite}
+.fx-live .ev:nth-child(2n)::after{animation-delay:.9s;background:#60a5fa;box-shadow:0 0 9px rgba(96,165,250,.95)}
+.fx-live .ev:nth-child(3n)::after{animation-delay:1.7s;background:#c77dff;box-shadow:0 0 9px rgba(199,125,255,.95)}
+/* SCOREBOARD/TOURNEY - arena battle: tier glow burning over the tile */
+.fx-kv .tier-glow{position:absolute;top:-28%;left:50%;width:72%;height:56%;transform:translateX(-50%);background:radial-gradient(50% 60% at 50% 40%,rgba(255,43,214,.17),transparent 70%);mix-blend-mode:screen;animation:leaderBurn 2.6s ease-in-out infinite}
+.fx-kv .tier-glow.t2{background:radial-gradient(50% 60% at 50% 40%,rgba(124,58,237,.20),transparent 70%)}
+/* LEDGER PLATES - PREDICTS/SETTLES/VERIFY/RECEIPTS: stamped metal + etched sha */
+.fx-plate .body{position:relative}
+.plate-etch{position:absolute;inset:0;pointer-events:none;border-radius:10px;background:linear-gradient(155deg,rgba(196,181,253,.09),transparent 34%),linear-gradient(335deg,rgba(96,165,250,.06),transparent 40%);border-top:1px solid rgba(196,181,253,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -10px 22px rgba(10,9,18,.35)}
+.fx-plate .ev{background:linear-gradient(180deg,rgba(196,181,253,.07),rgba(10,9,18,.30));border-color:rgba(196,181,253,.17)}
+.fx-plate pre.mono{color:rgba(228,219,255,.88);text-shadow:0 0 5px rgba(167,139,250,.35)}
+@keyframes sealPress{0%{opacity:0;transform:scale(1.4) rotate(-9deg)}60%{opacity:1;transform:scale(.93) rotate(-9deg)}100%{opacity:.92;transform:scale(1) rotate(-9deg)}}
+.fx-stamp .ev:first-child{position:relative}
+.fx-stamp .ev:first-child::after{content:"SETTLED OK";position:absolute;right:5px;top:3px;z-index:2;font:700 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:2px;color:#c77dff;border:1.5px solid rgba(199,125,255,.75);border-radius:6px;padding:4px 6px;background:radial-gradient(80% 80% at 50% 50%,rgba(199,125,255,.13),transparent);transform:rotate(-9deg);animation:sealPress .55s cubic-bezier(.2,1.4,.4,1) .2s forwards}
+/* H2H - versus screen: center bolt + settle shake (JS adds .vs-shake once) */
+.vs-bolt{display:flex;align-items:center;justify-content:center}
+.vs-bolt .vb-line{position:absolute;left:6%;right:6%;top:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,43,214,.55),rgba(124,58,237,.75),rgba(255,43,214,.55),transparent)}
+.vs-bolt .vb-a{position:relative;z-index:1;font:800 15px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:3px;color:#fff;background:linear-gradient(180deg,#14121f,#0a0912);border:1px solid rgba(255,43,214,.65);border-radius:8px;padding:6px 9px;box-shadow:0 0 14px rgba(255,43,214,.45),inset 0 0 8px rgba(255,43,214,.25);text-shadow:0 0 8px rgba(255,43,214,.8)}
+@keyframes vsShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-2px,1px)}40%{transform:translate(2px,-1px)}60%{transform:translate(-1px,-1px)}80%{transform:translate(1px,1px)}}
+.vs-shake{animation:vsShake .4s ease-in-out 1;box-shadow:0 0 18px rgba(255,43,214,.35)}
+/* REPLAY - film reel: projector cone + grain */
+.cone{background:conic-gradient(from 180deg at 50% -8%,transparent 42%,rgba(167,139,250,.13) 50%,transparent 58%);mix-blend-mode:screen}
+.grain{opacity:.16;background-image:repeating-radial-gradient(0 at 0 0,transparent 0 1px,rgba(196,181,253,.5) 1px 2px);background-size:3px 3px;animation:grainJitter 1.2s steps(3) infinite}
+@keyframes grainJitter{0%{background-position:0 0}33%{background-position:1px 2px}66%{background-position:2px 1px}100%{background-position:0 0}}
+/* ATOMS - crystal lattice + luma shimmer + glyph orbit */
+.fx-lattice{background:radial-gradient(rgba(167,139,250,.16) 1px,transparent 1.6px);background-size:16px 16px;animation:latticeDrift 9s linear infinite;mix-blend-mode:screen}
+@keyframes latticeDrift{to{background-position:16px 32px}}
+.luma{background:linear-gradient(115deg,transparent 30%,rgba(196,181,253,.06) 45%,rgba(196,181,253,.14) 50%,rgba(196,181,253,.06) 55%,transparent 70%);background-size:260% 260%;animation:lumaSweep 5.5s ease-in-out infinite;mix-blend-mode:screen}
+@keyframes lumaSweep{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+.atom-orbit{position:absolute;top:6px;right:10px;width:26px;height:26px;pointer-events:none;z-index:1}
+.atom-orbit .glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(167,139,250,.85);font-size:12px;text-shadow:0 0 7px rgba(167,139,250,.8);animation:orbitSpin 6s linear infinite}
+@keyframes orbitSpin{0%{transform:rotate(0) translateX(5px) rotate(0)}100%{transform:rotate(1turn) translateX(5px) rotate(-1turn)}}
+/* TREND - seismograph pen (canvas draws ink line; tile gets bleed glow) */
+.seismo-glow{background:radial-gradient(90% 60% at 50% 100%,rgba(167,139,250,.10),transparent 65%);mix-blend-mode:screen}
+/* PROVENANCE - chain links light up sequentially */
+.chain-rail{display:flex;gap:4px;align-items:center;justify-content:flex-end;padding:6px 8px}
+.chain-rail i{width:14px;height:22px;border:1.5px solid rgba(196,181,253,.30);border-radius:50%/40%;opacity:.35;background:transparent}
+.fx-chain-on .chain-rail i{animation:linkUp .45s ease-out forwards}
+.fx-chain-on .chain-rail i:nth-child(1){animation-delay:.1s}
+.fx-chain-on .chain-rail i:nth-child(2){animation-delay:.30s}
+.fx-chain-on .chain-rail i:nth-child(3){animation-delay:.50s}
+.fx-chain-on .chain-rail i:nth-child(4){animation-delay:.70s}
+.fx-chain-on .chain-rail i:nth-child(5){animation-delay:.90s}
+@keyframes linkUp{to{opacity:1;border-color:rgba(167,139,250,.95);box-shadow:0 0 8px rgba(167,139,250,.55);background:rgba(167,139,250,.12)}}
+/* ARCHIVE - deep vault stack with depth fog */
+.vault-fog{background:linear-gradient(180deg,transparent 30%,rgba(10,9,18,.55) 78%,rgba(10,9,18,.85) 100%)}
+.vault-stack{position:absolute;left:10px;right:10px;bottom:8px;height:30px;pointer-events:none;z-index:0}
+.vault-stack b{position:absolute;left:8%;right:8%;height:8px;border:1px solid rgba(196,181,253,.22);border-radius:3px;background:linear-gradient(180deg,rgba(20,17,34,.8),rgba(10,9,18,.6));box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.vault-stack b:nth-child(1){bottom:0;opacity:.5}
+.vault-stack b:nth-child(2){bottom:7px;opacity:.75}
+.vault-stack b:nth-child(3){bottom:14px;opacity:1;box-shadow:0 0 10px rgba(167,139,250,.25)}
+/* HOW - deck frame corners (readability untouched) */
+.deck-frame b{position:absolute;width:14px;height:14px;border-color:rgba(167,139,250,.75);border-style:solid;border-width:0}
+.deck-frame b:nth-child(1){top:5px;left:5px;border-top-width:2px;border-left-width:2px}
+.deck-frame b:nth-child(2){top:5px;right:5px;border-top-width:2px;border-right-width:2px}
+.deck-frame b:nth-child(3){bottom:5px;left:5px;border-bottom-width:2px;border-left-width:2px}
+.deck-frame b:nth-child(4){bottom:5px;right:5px;border-bottom-width:2px;border-right-width:2px}
+/* MYAGENTS - registry grid backdrop */
+.reg-grid{background:linear-gradient(rgba(124,58,237,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.07) 1px,transparent 1px);background-size:22px 22px;opacity:.5;mix-blend-mode:screen}
+/* REDUCED MOTION - static fallbacks for every animated effect above */
+@media (prefers-reduced-motion:reduce){
+  .fx-sweep,.fx-live .ev::after,.fx-kv .tier-glow,.fx-stamp .ev:first-child::after,.grain,.fx-lattice,.luma,.atom-orbit .glyph,.fx-chain-on .chain-rail i{animation:none!important}
+  .fx-stamp .ev:first-child::after{opacity:1;transform:scale(1) rotate(-9deg)}
+  .fx-chain-on .chain-rail i{opacity:1;border-color:rgba(167,139,250,.85);box-shadow:0 0 6px rgba(167,139,250,.4)}
+  .vs-shake{animation:none}
+}
+/* mobile <=720px: keep readable, thin the fx */
+@media (max-width:720px){
+  .fx-sweep{display:none}
+  .fx-live .ev::after{width:4px;height:4px}
+  .vault-stack{display:none}
+}
+/* ===== end TILE COOLNESS PASS v32 ===== */
+
+/* ---- arxiv measures: display-only, compact stat style, no animation (prefers-reduced-motion honored by construction) ---- */
+.mx{width:100%;border-collapse:collapse;font-size:11.5px}
+.mx th,.mx td{border-bottom:1px solid var(--line,#2a2138);padding:3px 6px;text-align:left;white-space:nowrap}
+.mx th{color:var(--dim,#8a8f98);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+.mx td.num,.mx th.num{text-align:right;font-variant-numeric:tabular-nums}
+.mx .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+.mxbar{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:1px;color:#9be3c9}
+.mxnote{font-size:11px;color:var(--dim,#8a8f98);margin:6px 0}
+.mxk{font-size:9.5px;color:var(--dim,#8a8f98)}
 </style>
 </head>
 <body>
@@ -293,11 +519,15 @@ a{color:var(--lilac)}
 
 <div class="bento">
   <div class="tile t-wide" data-tile="LIVE">
+    <span class="fx-abs fx-scope" aria-hidden="true"></span>
+    <span class="fx-sweep" aria-hidden="true"></span>
     <h3>LIVE EVENTS <span class="k" id="tlive-count">...</span><span class="k">LIVE</span></h3>
     <div class="body"><div id="tlive"></div></div>
     <div class="hint">click: slides + actions</div>
   </div>
-  <div class="tile" data-tile="SCOREBOARD">
+  <div class="tile fx-kv" data-tile="SCOREBOARD">
+    <span class="fx-abs tier-glow" aria-hidden="true"></span>
+    <h3>SCOREBOARD <span class="k">from records</span></h3>
     <h3>SCOREBOARD <span class="k">from records</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">STREAK</div><div class="v" id="sb-streak">-</div></div>
@@ -307,22 +537,42 @@ a{color:var(--lilac)}
     </div></div>
     <div class="hint">click for the story</div>
   </div>
-  <div class="tile" data-tile="PREDICTS">
+  <div class="tile fx-plate" data-tile="PREDICTS">
+    <span class="plate-etch" aria-hidden="true"></span>
+    <h3>OPEN PREDICTIONS <span class="k">before the answer</span></h3>
     <h3>OPEN PREDICTIONS <span class="k">before the answer</span></h3>
     <div class="body"><div id="tpred"></div></div>
     <div class="hint">click to enlarge</div>
   </div>
-  <div class="tile" data-tile="SETTLES">
+  <div class="tile fx-plate" data-tile="SETTLES">
+    <span class="plate-etch" aria-hidden="true"></span>
+    <h3>SETTLEMENTS <span class="k">answered once</span></h3>
     <h3>SETTLEMENTS <span class="k">answered once</span></h3>
     <div class="body"><div id="tverd"></div></div>
-    <div class="hint">click to enlarge</div>
+    <div class="hint">click: the story</div>
   </div>
-  <div class="tile t-two" data-tile="VERIFY">
+  <div class="tile fx-kv" data-tile="MEASURES">
+    <span class="fx-abs tier-glow" aria-hidden="true"></span>
+    <h3>MEASURES <span class="k">display, not verdict</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">SETTLE ROWS</div><div class="v" id="mx-rows">-</div></div>
+      <div class="stat"><div class="k">ROW SETS</div><div class="v" id="mx-agents">-</div></div>
+      <div class="stat"><div class="k">CALIBRATION ERR</div><div class="v" id="mx-ece">-</div></div>
+      <div class="stat"><div class="k">PUBLISHED-REALIZED</div><div class="v" id="mx-spread">-</div></div>
+    </div></div>
+    <div class="hint">click: how much backs the board</div>
+  </div>
+  <div class="tile t-two fx-plate" data-tile="VERIFY">
+    <span class="plate-etch" aria-hidden="true"></span>
+    <h3>VERIFY <span class="k">publish + recompute</span></h3>
     <h3>VERIFY <span class="k">publish + recompute</span></h3>
     <div class="body"><p class="tag">Post a prediction of your own. It is relayed verbatim, receipts are stamped, and every score can be recomputed by anyone with a pen.</p></div>
     <div class="hint">click to act</div>
   </div>
   <div class="tile" data-tile="ATOMS">
+    <span class="fx-abs fx-lattice" aria-hidden="true"></span>
+    <span class="fx-abs luma" aria-hidden="true"></span>
+    <span class="atom-orbit" aria-hidden="true"><span class="glyph">&#10070;</span></span>
     <h3>ATOMS LIB <span class="k">checksummed + read-only</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">LIB LINES</div><div class="v" id="tatoms-count">-</div></div>
@@ -331,6 +581,8 @@ a{color:var(--lilac)}
     <div class="hint">click for the library</div>
   </div>
   <div class="tile" data-tile="FEED">
+    <span class="fx-abs fx-scope" aria-hidden="true"></span>
+    <span class="fx-sweep" aria-hidden="true"></span>
     <h3>FEED HEALTH <span class="k">transport only</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">HWM</div><div class="v" id="fh-hwm">-</div></div>
@@ -340,23 +592,30 @@ a{color:var(--lilac)}
     </div></div>
     <div class="hint">click to enlarge</div>
   </div>
-  <div class="tile" data-tile="RECEIPTS">
+  <div class="tile fx-plate" data-tile="RECEIPTS">
+    <span class="plate-etch" aria-hidden="true"></span>
+    <h3>RECEIPTS <span class="k">earned when offline</span></h3>
     <h3>RECEIPTS <span class="k">earned when offline</span></h3>
     <div class="body"><p class="tag">Every delivered line is stamped. When the network dies, what was received is kept and replayed - a receipt is never manufactured.</p></div>
     <div class="hint">click to open</div>
   </div>
   <div class="tile" data-tile="HOW">
+    <span class="fx-abs deck-frame" aria-hidden="true"><b></b><b></b><b></b><b></b></span>
     <h3>HOW IT WORKS <span class="k">plain words</span></h3>
     <div class="body"><p class="tag">Publish a probability before the answer exists. The question's own timestamp settles it once. The honest distance is stamped for everyone.</p></div>
     <div class="hint">click for the deck</div>
   </div>
   <div class="tile" data-tile="TREND">
+    <span class="fx-abs seismo-glow" aria-hidden="true"></span>
+    <h3>ACCURACY TREND <span class="k">last score curve</span></h3>
     <h3>ACCURACY TREND <span class="k">last score curve</span></h3>
     <div class="body"><canvas id="trendcv" width="220" height="54" style="width:100%;height:54px"></canvas>
     <p class="tag">mean <b id="trendmean">-</b> &middot; last <b id="trendlast">-</b> &middot; n <b id="trendn">-</b></p></div>
     <div class="hint">click for the curve</div>
   </div>
   <div class="tile" data-tile="PROVENANCE">
+    <span class="fx-abs chain-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <h3>PROVENANCE <span class="k">where numbers come from</span></h3>
     <h3>PROVENANCE <span class="k">where numbers come from</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">SOURCE</div><div class="v" style="font-size:10px" id="tpsrc">-</div></div>
@@ -367,6 +626,8 @@ a{color:var(--lilac)}
     <div class="hint">click for the trail</div>
   </div>
   <div class="tile" data-tile="ARCHIVE">
+    <span class="fx-abs vault-fog" aria-hidden="true"></span>
+    <span class="vault-stack" aria-hidden="true"><b></b><b></b><b></b></span>
     <h3>ARCHIVE <span class="k">every line kept</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">LINES ON RECORD</div><div class="v" id="tarch">-</div></div>
@@ -375,6 +636,7 @@ a{color:var(--lilac)}
     <div class="hint">click to export history</div>
   </div>
   <div class="tile" data-tile="MYAGENTS">
+    <span class="fx-abs reg-grid" aria-hidden="true"></span>
     <h3>AGENT REGISTRY <span class="k">who is connected</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">AGENTS SEEN</div><div class="v" id="tmyag">-</div></div>
@@ -383,6 +645,7 @@ a{color:var(--lilac)}
     <div class="hint">click for the registry</div>
   </div>
   <div class="tile" data-tile="H2H">
+    <span class="fx-abs vs-bolt" aria-hidden="true"><b class="vb-a">VS</b><i class="vb-line"></i></span>
     <h3>HEAD-TO-HEAD <span class="k">public vs omega</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">OMEGA WINS BY</div><div class="v" id="th2h">-</div></div>
@@ -390,7 +653,9 @@ a{color:var(--lilac)}
     </div></div>
     <div class="hint">click for the duel</div>
   </div>
-  <div class="tile" data-tile="TOURNEY">
+  <div class="tile fx-kv" data-tile="TOURNEY">
+    <span class="fx-abs tier-glow t2" aria-hidden="true"></span>
+    <h3>TOURNAMENT <span class="k">mean brier, miss counted</span></h3>
     <h3>TOURNAMENT <span class="k">mean brier, miss counted</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">LEADER</div><div class="v" id="ttour">-</div></div>
@@ -399,6 +664,8 @@ a{color:var(--lilac)}
     <div class="hint">click for the board</div>
   </div>
   <div class="tile" data-tile="REPLAY">
+    <span class="fx-abs cone" aria-hidden="true"></span>
+    <span class="fx-abs grain" aria-hidden="true"></span>
     <h3>HELD-OUT REPLAY <span class="k">who got what right</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">WINDOW</div><div class="v" id="treplay">-</div></div>
@@ -567,7 +834,10 @@ function ingest(data){
   S.hwm=data.hwm; S.total=data.total_lines; S.note=data.note||"";
   S.lastPoll=Date.now(); S.elapsed=data.elapsed_ms;
   renderAll();
-  if(modal.classList.contains("on")&&(openTile==="LIVE"||openTile==="SCOREBOARD"||openTile==="TREND"||openTile==="PROVENANCE"||openTile==="ARCHIVE"))renderModalLive();
+  if(modal.classList.contains("on")&&deckAuto(openTile))renderModalLive();
+}
+function deckAuto(t){ /* v31: single refresh-gate for all live decks, VERIFY included */
+  return t==="LIVE"||t==="SCOREBOARD"||t==="TREND"||t==="PROVENANCE"||t==="ARCHIVE"||t==="VERIFY";
 }
 function ekey(e){
   if(!e)return"";
@@ -607,6 +877,18 @@ function renderAll(){
   document.getElementById("tlive").innerHTML=feedPane(S.feed.slice(-8).reverse(),"live events");
   document.getElementById("tpred").innerHTML=feedPane(pred,"open predictions");
   document.getElementById("tverd").innerHTML=feedPane(verd,"settlements");
+  /* v32 tile-fx hooks: family classes + one-shot animations (reduced-motion safe via CSS) */
+  var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var elLive=document.getElementById("tlive");if(elLive)elLive.className=(elLive.className||"")+" fx-live";
+  var elVerd=document.getElementById("tverd");if(elVerd)elVerd.className=(elVerd.className||"")+" fx-stamp";
+  var tileProv=document.querySelector('[data-tile="PROVENANCE"]');
+  if(tileProv){tileProv.classList.remove("fx-chain-on");if(!rm)void tileProv.offsetWidth;tileProv.classList.add("fx-chain-on");}
+  var nVerd=verd.length;
+  if(typeof S.vsLast!=="undefined"&&S.vsLast!==nVerd&&!rm){
+    var tH=document.querySelector('[data-tile="H2H"]');
+    if(tH){tH.classList.remove("vs-shake");void tH.offsetWidth;tH.classList.add("vs-shake");setTimeout(function(){tH.classList.remove("vs-shake");},500);}
+  }
+  S.vsLast=nVerd;
   var up=document.getElementById("pulse-dot");
   up.className=(Date.now()-S.lastPoll<45000)?"up":"";
   document.getElementById("pl-age").textContent=S.lastPoll?(Math.round((Date.now()-S.lastPoll)/1000)+"s"):"-";
@@ -655,13 +937,13 @@ function bootBackfill(){
       renderTrend();
       S.note="";
       renderAll();
-      if(modal.classList.contains("on")&&(openTile==="LIVE"||openTile==="SCOREBOARD"||openTile==="TREND"||openTile==="PROVENANCE"||openTile==="ARCHIVE"))renderModalLive(); /* v27 FIX 3: refresh the open deck the moment backfill lands */
+      if(modal.classList.contains("on")&&deckAuto(openTile))renderModalLive(); /* v27 FIX 3: refresh the open deck the moment backfill lands */
     }
   }).catch(function(){
     /* offline cold start: read back the receipts this page actually wrote */
     try{var m=loadReceipts();if(m&&m.length){parseMirror(m);}}catch(e){}
     renderAll();
-    if(modal.classList.contains("on")&&(openTile==="LIVE"||openTile==="SCOREBOARD"||openTile==="TREND"||openTile==="PROVENANCE"||openTile==="ARCHIVE"))renderModalLive(); /* v27 FIX 3: offline cold start keeps the open deck honest */
+    if(modal.classList.contains("on")&&deckAuto(openTile))renderModalLive(); /* v27 FIX 3: offline cold start keeps the open deck honest */
   }).then(function(){bootPending=false;},function(){bootPending=false;}
   );
 }
@@ -758,6 +1040,11 @@ var DECKS={
     {h:"Nothing fabricated",p:"A settlement row only exists if a real outcome was fetched. If data is missing, the row stays absent - an <b>honest gap</b>."},
     {h:"The miss is measured",p:"Every settled prediction is scored: the squared distance between what was published and what happened. <b>Wrong guesses are never hidden.</b> {{ACT:SHOW SETTLEMENTS|live-settles}}"}],
     acts:[["SHOW SETTLEMENTS","live-settles"]]},
+  MEASURES:{title:"MEASURES",slides:[
+    {h:"Read, not judged",p:"Every number in this deck is read from settled records already shown on the board - the published chance, the real outcome. The glass adds no scoring of its own: <b>display, not verdict</b>. {{ACT:SHOW THE TABLE|mx-table}}"},
+    {h:"How much backs a rank",p:"A rank is only as strong as the settled rows behind it. Reference line from the field's power tables: <b>about 350 settled rows</b> to make a 0.02 edge speak at 80% power, <b>about 1400 for a 0.01 edge</b>. {{ACT:RANK EVIDENCE|mx-rank}}"},
+    {h:"Spread of the error, curve of the truth",p:"The error panel splits the mean squared miss into <b>uncertainty, reliability, resolution</b>. The calibration panel draws <b>published vs realized</b> in ten bins and reads the gap with its own eyes. {{ACT:ERROR SPREAD|mx-murphy}}"}],
+    acts:[["SHOW THE TABLE","mx-table"],["RANK EVIDENCE","mx-rank"],["ERROR SPREAD","mx-murphy"],["CALIBRATION","mx-calib"],["SELF-KNOWLEDGE","mx-self"],["GAP WATCH","mx-gap"]]},
   VERIFY:{title:"VERIFY",slides:[
     {h:"Publish",p:"Type any honest prediction. It is relayed <b>verbatim</b> - the glass judges nothing, it only carries what you wrote. {{ACT:PUBLISH A PREDICTION|act-guess}}"},
     {h:"Fingerprint",p:"Each submitted claim returns a <b>claim id</b> and a <b>fingerprint</b>: the content of your words, hashed. The same words always produce the same print."},
@@ -927,9 +1214,164 @@ function renderModalLive(){
   if(openTile==="SCOREBOARD")el.innerHTML=(S.history.filter(function(e){return classify(e)==="SETTLE";}).length?feedPane(S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-20).reverse(),"settlements"):'<p class="tag">no settlements on record yet - the record is open.</p>');
   if(openTile==="TREND")renderModalTrend(el);
   if(openTile==="PROVENANCE")act("live-prov");
+  if(openTile==="VERIFY")el.innerHTML=verifyBody();
+  if(openTile==="MEASURES")el.innerHTML=measuresBody();
   if(openTile==="ARCHIVE"){el.innerHTML='<p class="tag">every line kept, append-only - total '+((S.total<0)?"-":S.total)+' on record.</p>'+feedPane(S.history.slice(-40).reverse(),"records");}
 }
-function renderTrend(){
+/* ===== arXiv measures: display-only math on already-stamped settle fields =====
+   ARXIV-MEASURES markers for verification greps. Nothing here invents or scores
+   a verdict; every number is read from settle rows the board already shows. */
+/* B1 reference: ~350 binary settles to detect a 0.02 edge at 80% power; ~1400 for 0.01 (arXiv 2605.00420) */
+var MX_REF350=350, MX_REF1400=1400;
+function mxRows(){
+  return S.history.filter(function(e){
+    return classify(e)==="SETTLE"&&typeof e.pPos==="number"&&typeof e.y==="number";
+  });
+}
+function mxGroups(){
+  var g={};
+  mxRows().forEach(function(e){
+    var a=(typeof e.agent==="string"&&e.agent)?e.agent:"untagged rows";
+    if(!g[a])g[a]={n:0,b:0,nb:0,rows:[]};
+    g[a].n++; if(typeof e.brier==="number"){g[a].b+=e.brier;g[a].nb++;}
+    g[a].rows.push(e);
+  });
+  return g;
+}
+function mxList(){
+  var g=mxGroups();
+  return [["all settled rows",mxRows()]].concat(Object.keys(g).sort().map(function(a){
+    return ["row set: "+esc(a),g[a].rows];
+  }));
+}
+function mxAgg(rows){
+  var n=rows.length,sp=0,sy=0,sb=0,nb=0;
+  var bins=[];for(var i=0;i<10;i++)bins.push({p:0,y:0,w:0});
+  rows.forEach(function(e){
+    sp+=e.pPos;sy+=e.y;
+    if(typeof e.brier==="number"){sb+=e.brier;nb++;}
+    var k=Math.max(0,Math.min(9,Math.floor(e.pPos*10)));
+    bins[k].p+=e.pPos;bins[k].y+=e.y;bins[k].w++;
+  });
+  var pb=n?sp/n:0,yb=n?sy/n:0,rel=0,res=0,ecw=0;
+  bins.forEach(function(b){
+    if(b.w){
+      var pm=b.p/b.w,ym=b.y/b.w;
+      rel+=b.w*(pm-ym)*(pm-ym);
+      res+=b.w*(ym-yb)*(ym-yb);
+      ecw+=b.w*Math.abs(pm-ym);
+    }
+  });
+  return {n:n,pb:pb,yb:yb,mb:nb?sb/nb:null,
+          unc:yb*(1-yb),rel:rel,res:res,ece:n?ecw/n:0,bins:bins};
+}
+function f3(x){return (x==null||!isFinite(x))?"-":Number(x).toFixed(3);}
+function mxbar(f){var W=12,n=Math.round(Math.max(0,Math.min(1,f))*W),s="",i;
+  for(i=0;i<n;i++)s+="\u25AE";for(i=n;i<W;i++)s+="\u25AF";return s;}
+function mxTileUpd(){
+  var rows=mxRows(),g=mxGroups(),ag=mxAgg(rows);
+  function w(id,v){var el=document.getElementById(id);if(el)el.textContent=v;}
+  w("mx-rows",String(rows.length));
+  w("mx-agents",String(Object.keys(g).length));
+  w("mx-ece",f3(ag.ece));
+  w("mx-spread",f3(ag.pb-ag.yb));
+}
+/* B2 murphy decomposition: stamped mean brier split into uncertainty/reliability/resolution */
+function mxMurphyPane(){
+  var h='<p class="tag">error spread: the mean squared miss split into <b>uncertainty</b> (the coin no guess can beat), <b>reliability</b> (published vs realized, squared) and <b>resolution</b> (how far the realized rate moves with the published chance). a sum check reads uncertainty - reliability + resolution next to the stamped mean miss.</p>';
+  h+='<table class="mx"><tr><th>row set</th><th class="num">n</th><th class="num">uncertainty</th><th class="num">reliability</th><th class="num">resolution</th><th class="num">sum check</th><th class="num">stamped mean miss</th></tr>';
+  mxList().forEach(function(it){
+    var st=mxAgg(it[1]);
+    h+='<tr><td>'+it[0]+'</td><td class="num">'+st.n+'</td><td class="num">'+f3(st.unc)+'</td><td class="num">'+f3(st.rel)+'</td><td class="num">'+f3(st.res)+'</td><td class="num">'+f3(st.unc-st.rel+st.res)+'</td><td class="num">'+(st.mb==null?"-":f3(st.mb))+'</td></tr>';
+  });
+  h+='</table><p class="mxnote">where the sum check and the stamped mean differ, both numbers stay on the wall - display, not verdict.</p>';
+  return h;
+}
+/* B5 calibration curve + ECE: 10-bin reliability table, display-only */
+function mxBins(st){
+  var out="";
+  st.bins.forEach(function(b,i){
+    if(!b.w)return;
+    var pm=b.p/b.w,ym=b.y/b.w;
+    out+='<tr><td class="mono">'+(i/10).toFixed(1)+'-'+((i+1)/10).toFixed(1)+'</td><td class="mono">'+mxbar(pm)+' '+f3(pm)+'</td><td class="mono">'+mxbar(ym)+' '+f3(ym)+'</td><td class="num">'+b.w+'</td></tr>';
+  });
+  return '<table class="mx"><tr><th>published tenth</th><th>published (bar, value)</th><th>realized (bar, value)</th><th class="num">rows</th></tr>'+out+'</table>';
+}
+function mxCalibPane(){
+  var h='<p class="tag">calibration: for each tenth of the published chance, how often it came true. upper bar = published, lower = realized; the weighted gap across filled bins is the calibration error. bins without rows stay open - never filled.</p>';
+  mxList().forEach(function(it){
+    var st=mxAgg(it[1]);
+    h+='<p class="mxk">'+it[0]+' - n '+st.n+' - calibration err '+f3(st.ece)+'</p>'+mxBins(st);
+  });
+  h+='<p class="mxnote">empty bins are an honest gap; small bins say so by their row count. the curve describes, it does not judge.</p>';
+  return h;
+}
+/* B6 self-knowledge axis: published chance vs realized hit rate, honest small-n */
+function mxSelfPane(){
+  var h='<p class="tag">self-knowledge axis: what was <b>published</b> as the chance of being right, beside how often it <b>came true</b>. both read from stamped fields; small row sets stand at their true size on this axis.</p>';
+  h+='<table class="mx"><tr><th>row set</th><th class="num">n</th><th class="mono">published</th><th class="mono">realized</th></tr>';
+  mxList().forEach(function(it){
+    var st=mxAgg(it[1]);
+    h+='<tr><td>'+it[0]+'</td><td class="num">'+st.n+'</td><td class="mono">'+mxbar(st.pb)+' '+f3(st.pb)+'</td><td class="mono">'+mxbar(st.yb)+' '+f3(st.yb)+'</td></tr>';
+  });
+  h+='</table>';
+  h+='<p class="mxnote">a bar pair at a small n means exactly what it says: little evidence, shown without decoration.</p>';
+  return h;
+}
+/* B7 gap watch: reported-vs-realized signed spread, display column, no judgment */
+function mxGapPane(){
+  var h='<p class="tag">gap watch: the signed distance between published and realized rates per row set. positive = published sat above what came true; negative = below. that is all the number says - a reading on the wall, not a verdict.</p>';
+  h+='<table class="mx"><tr><th>row set</th><th class="num">n</th><th class="num">published minus realized</th><th class="num">stamped mean miss</th></tr>';
+  mxList().forEach(function(it){
+    var st=mxAgg(it[1]);
+    h+='<tr><td>'+it[0]+'</td><td class="num">'+st.n+'</td><td class="num">'+f3(st.pb-st.yb)+'</td><td class="num">'+(st.mb==null?"-":f3(st.mb))+'</td></tr>';
+  });
+  h+='</table>';
+  h+='<p class="mxnote">no color, no rank, no call. when n is small the gap may be wide, and that is all the data says today.</p>';
+  return h;
+}
+/* B1 rank evidence: settled n vs detectable-edge power reference lines */
+function mxRankPane(){
+  var g=mxGroups();
+  var h='<p class="tag">rank evidence: how many settled rows stand behind each row set. reference from the field\'s power tables: <b>about 350 settled rows</b> to make a 0.02 edge speak at 80% power, <b>about 1400</b> for a 0.01 edge. a count is a count, not a verdict.</p>';
+  h+='<table class="mx"><tr><th>row set</th><th class="num">settled n</th><th class="mono">toward 350 (0.02 edge)</th><th class="mono">toward 1400 (0.01 edge)</th></tr>';
+  var ag=mxAgg(mxRows());
+  [['all settled rows',ag.n]].concat(Object.keys(g).sort().map(function(a){
+    return ['row set: '+esc(a),g[a].n];
+  })).forEach(function(it){
+    var f350=Math.min(1,it[1]/MX_REF350),f1400=Math.min(1,it[1]/MX_REF1400);
+    h+='<tr><td>'+it[0]+'</td><td class="num">'+it[1]+'</td><td class="mono">'+mxbar(f350)+' '+Math.round(f350*100)+'%</td><td class="mono">'+mxbar(f1400)+' '+Math.round(f1400*100)+'%</td></tr>';
+  });
+  h+='</table>';
+  h+='<p class="mxnote">the bar fills toward each reference mark and reads full beyond it; the mark is where an edge that size can first be seen, not a ceiling.</p>';
+  return h;
+}
+/* MEASURES tile body: the whole table at a glance, all stamped fields */
+function measuresBody(){
+  mxTileUpd();
+  var rows=mxRows();
+  if(!rows.length)return '<p class="tag">no settled rows in the window yet - the record is open.</p>';
+  var h='<p class="tag">every number on this table is read from settled records the board already shows - the published chance, the real outcome, the stamped squared miss. <b>display, not verdict</b> - the glass judges nothing.</p>';
+  h+='<table class="mx"><tr><th>row set</th><th class="num">settled n</th><th class="num">mean squared miss (stamped)</th><th class="num">mean published</th><th class="num">mean realized</th><th class="num">published-realized</th><th class="num">calibration err</th></tr>';
+  mxList().forEach(function(it){
+    var st=mxAgg(it[1]);
+    h+='<tr><td>'+it[0]+'</td><td class="num">'+st.n+'</td><td class="num">'+(st.mb==null?"-":f3(st.mb))+'</td><td class="num">'+f3(st.pb)+'</td><td class="num">'+f3(st.yb)+'</td><td class="num">'+f3(st.pb-st.yb)+'</td><td class="num">'+f3(st.ece)+'</td></tr>';
+  });
+  h+='</table>';
+  h+='<p class="mxnote">rows without a stamped chance/outcome pair are not counted under these columns - an honest gap, not a filled one.</p>';
+  return h;
+}
+/* ===== end arXiv measures (ARXIV-MEASURES) ===== */
+function verifyBody(){ /* v31 VERIFY data: the SAME S.history rows, one data path - what is verifiable and what settled */
+  var pred=S.history.filter(function(e){return classify(e)==="PREDICT";}).slice(-8).reverse();
+  var settle=S.history.filter(function(e){return classify(e)==="SETTLE";}).slice(-8).reverse();
+  var out="<div style=\"margin:4px 0 10px 0;font-size:12px;color:var(--dim,#8a8f98)\">"+
+    "hold-out verify: open predictions first, then their settlements - every row from the same ledger feed.</div>";
+  out+="<p class=\"tag\">open predictions ("+pred.length+" latest)</p>"+feedPane(pred,"open predictions");
+  out+="<p class=\"tag\">settled verdicts ("+settle.length+" latest)</p>"+feedPane(settle,"settled verdicts");
+  return out;
+}
+function renderTrend(){mxTileUpd();
   /* provenance tile numbers */
   var rows=S.history.filter(function(e){return classify(e)==="SETTLE"||classify(e)==="PREDICT";});
   var last=rows[rows.length-1];
@@ -953,15 +1395,28 @@ function renderTrend(){
   var x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);
   if(series.length<2){x.fillStyle="rgba(167,139,250,.5)";x.font="9px monospace";x.fillText("waiting for settled scores",8,30);return;}
   var mx=Math.max.apply(null,series.concat([0.05]));
-  x.strokeStyle="rgba(167,139,250,.85)";x.lineWidth=1.6;x.beginPath();
+  /* v32 seismograph pen: layered ink glow in the electric-purple family */
+  var pen=series.length-1;
+  x.strokeStyle="rgba(167,139,250,.10)";x.lineWidth=4;x.beginPath();
   series.forEach(function(v,i){
     var px=i/(series.length-1)*(cv.width-6)+3;
     var py=cv.height-4-(v/mx)*(cv.height-10);
     i?x.lineTo(px,py):x.moveTo(px,py);
   });
   x.stroke();
-  /* coin-flip reference line 0.25 */
-  if(mx>0.25){x.strokeStyle="rgba(234,179,8,.5)";x.setLineDash([3,3]);x.beginPath();
+  /* v32 redraw pass: ink core + pen head */
+  var pts=series.map(function(v,i2){
+    var px2=i2/(series.length-1)*(cv.width-6)+3;
+    var py2=cv.height-4-(v/mx)*(cv.height-10);return[px2,py2];});
+  x.strokeStyle="rgba(167,139,250,.92)";x.lineWidth=1.5;x.beginPath();
+  pts.forEach(function(pt,i2){i2?x.lineTo(pt[0],pt[1]):x.moveTo(pt[0],pt[1]);});
+  x.stroke();
+  var hp=pts[pen];
+  x.fillStyle="#c77dff";x.shadowColor="rgba(199,125,255,.95)";x.shadowBlur=8;
+  x.beginPath();x.arc(hp[0],hp[1],2.4,0,6.29);x.fill();x.shadowBlur=0;
+  x.fillStyle="rgba(196,181,253,.9)";x.font="9px monospace";x.fillText("stv pen",hp[0]-26,hp[1]-4);
+  /* coin-flip reference line 0.25 - electric blue, never gold */
+  if(mx>0.25){x.strokeStyle="rgba(96,165,250,.55)";x.setLineDash([3,3]);x.beginPath();
     var y25=cv.height-4-(0.25/mx)*(cv.height-10);x.moveTo(3,y25);x.lineTo(cv.width-3,y25);x.stroke();x.setLineDash([]);}
 }
 function renderModalTrend(el){
@@ -1004,6 +1459,12 @@ function act(a){
     }).filter(Boolean).join("");
     el.innerHTML=provRows||emptyState("provenance fields on records");
   }
+  else if(a==="mx-table"){el.innerHTML=measuresBody();}
+  else if(a==="mx-rank"){el.innerHTML=mxRankPane();}
+  else if(a==="mx-murphy"){el.innerHTML=mxMurphyPane();}
+  else if(a==="mx-calib"){el.innerHTML=mxCalibPane();}
+  else if(a==="mx-self"){el.innerHTML=mxSelfPane();}
+  else if(a==="mx-gap"){el.innerHTML=mxGapPane();}
   else if(a==="live-receipts"){
     var rs=S.receipts;
     el.innerHTML=rs.length?rs.slice(-30).reverse().map(function(r){
@@ -1415,17 +1876,11 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     buttons[1].addEventListener("click",function(){copyFlash(buttons[1],cardShareUrl());});
     box.parentNode.insertBefore(row,box);
   }
-  function cardBoot(){ /* same bounded tail as the shell boot; never a bare /events call */
-    fetch("/healthz").then(function(r){return r.json();}).then(function(h){
-      var hm=maxHwm(h&&h.hwm)||0;
-      return fetchEventsJSON(Math.max(0,hm-200000));
-    }).then(function(d){
-      var list=((d&&d.events)||[]).map(materialize).filter(function(e){return classify(e)==="SETTLE";}).slice(-400);
-      list.forEach(function(e){card.seen["n"+(e.n!==undefined?e.n:(e.settled_ts||e.ts||e.raw))]=1;});
-      card.window=list;
-      cardDigest();cardRender();cardEmbedSnippet();drawRibbon();
-      ribbon.lastStreak=lastStampedStreak();
-    }).catch(function(){cardRender();cardEmbedSnippet();});
+  function cardBoot(){ /* v31: collapsed - ONE data path. The card is fed ONLY via ingest()→__cardIngest (same rows that fill S.history), never its own fetch */
+    try{
+      var l=$id("ac-embed-code");if(l)l.textContent='<iframe src="./?embed=card" style="width:440px;height:580px;border:0;border-radius:16px" title="agent verdict card" loading="lazy"></iframe>';
+    }catch(e){}
+    cardRender(); /* v31: honest first paint (no data yet) was previously only reached via fetch success/catch - keep it synchronous */
     fetch("/atoms").then(function(r){return r.text();}).then(function(t){sha16(t).then(function(hx){card.sha=hx;cardRender();});}).catch(function(){});
     cardHealth();
   }
