@@ -174,7 +174,7 @@ def _read_mirror_tail(start):
     else:
         new_off = trim_start + last_nl + 1
     ev, raws = _parse_lines(raw[: max(last_nl + 1, 0)])
-    return ev, raws, new_off, None
+    return ev, raws, new_off, note
 
 
 def _read_trunc():
