@@ -35,6 +35,24 @@ GUESS_PREFIX = "ARENA-GUESS: "   # v2: guess transport, same one-hop pattern
 
 PAYLOAD_CAP = 4000              # transport hygiene, not content judgment
 BODY_CAP = 65536
+MAX_TAIL_BYTES = 300000         # public hardening: cap any single events window
+                                # (backfill/truncation resend) to this byte budget
+RATE_MAX = 30                   # POST frames per IP per window (guess+claim combined)
+RATE_WINDOW = 60.0
+# Security headers applied to every response (public Funnel surface).
+SEC_HEADERS = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+    # shell is a same-origin PWA with inline scripts/canvas; assets stay local
+    ("Content-Security-Policy",
+     "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+     "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+     "connect-src 'self'; font-src 'self' data:; object-src 'none'; "
+     "base-uri 'self'; form-action 'self'"),
+)
+
+_RATE_LOCK = threading.Lock()
+_RATE_HITS = {}   # ip -> [window_start_ts, count]
 EXEC_TIMEOUT = 10.0             # docker exec budget (mirror answers in 2-5s)
 SEP = b"__ARENA_GLASS_SEP__"
 MISS = b"__ARENA_GLASS_MISS__"
@@ -110,9 +128,13 @@ def _read_mirror_tail(start):
     needed (pure transport semantics, no content judgment).
     """
     path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
-    nxt = start + 1
-    cmd = ("if [ -f {p} ]; then wc -c < {p}; echo {s}; tail -c +{n} {p}; "
-           "else echo {m}; fi").format(p=path, s=SEP.decode(), n=nxt, m=MISS.decode())
+    cmd = ("if [ -f {p} ]; then sz=$(wc -c < {p}); "
+           "lim=$((sz > {m} ? sz - {m} : 0)); st={n0}; "
+           "[ \"$st\" -lt \"$lim\" ] && st=$lim; [ \"$st\" -gt \"$sz\" ] && st=$sz; "
+           "if [ \"$st\" -gt 0 ]; then echo \"$sz TRIM=$st\"; else echo \"$sz\"; fi; "
+           "echo {s}; tail -c +$((st + 1)) {p}; "
+           "else echo {m2}; fi"
+           ).format(p=path, n0=start, s=SEP.decode(), m=MAX_TAIL_BYTES, m2=MISS.decode())
     try:
         proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
                               capture_output=True, timeout=EXEC_TIMEOUT)
@@ -131,14 +153,26 @@ def _read_mirror_tail(start):
     head, raw = out.split(SEP, 1)
     if head.strip() == MISS.strip():
         return [], [], 0, "awaiting first event"
-    size = int(head.strip())
-    if size < start:  # truncated/rotated — honest full resend
-        return _read_trunc()
+    toks = head.split()
+    size = int(toks[0])
+    trim_start = start
+    if len(toks) > 1 and toks[1].startswith(b"TRIM="):
+        trim_start = int(toks[1].split(b"=", 1)[1])
+    if trim_start > start:
+        # public cap: requested window larger than allowed -> delivered the
+        # newest MAX_TAIL_BYTES only; cursor resumes contiguously from here
+        note = "events window trimmed to last {} bytes (public cap)".format(
+            MAX_TAIL_BYTES)
+    elif start > size:
+        # client cursor beyond file size (file rotated/replaced): honest note
+        note = "file replaced or truncated; cursor clamped to new end"
+    else:
+        note = None
     last_nl = raw.rfind(b"\n")
     if last_nl == -1:
-        new_off = start
+        new_off = trim_start
     else:
-        new_off = start + last_nl + 1
+        new_off = trim_start + last_nl + 1
     ev, raws = _parse_lines(raw[: max(last_nl + 1, 0)])
     return ev, raws, new_off, None
 
@@ -215,10 +249,41 @@ class GlassHandler(BaseHTTPRequestHandler):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self._send_sec_headers()
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_sec_headers(self):
+        """Hardening for the public Funnel surface: applied to every response."""
+        try:
+            for k, v in SEC_HEADERS:
+                self.send_header(k, v)
+        except Exception:
+            pass
+
+    @staticmethod
+    def _rate_ok(ip):
+        """Simple per-IP token window for POST frames (guess+claim combined).
+
+        Returns True to allow. Purely in-memory, best-effort hygiene against
+        funnel abuse; never a content judgment.
+        """
+        now = time.monotonic()
+        with _RATE_LOCK:
+            ent = _RATE_HITS.get(ip)
+            if ent is None or now - ent[0] >= RATE_WINDOW:
+                _RATE_HITS[ip] = [now, 1]
+                # opportunistic GC so the dict cannot grow unbounded
+                if len(_RATE_HITS) > 4096:
+                    cutoff = now - RATE_WINDOW
+                    for k in [k for k, v in _RATE_HITS.items()
+                              if v[0] < cutoff][:2048]:
+                        _RATE_HITS.pop(k, None)
+                return True
+            ent[1] += 1
+            return ent[1] <= RATE_MAX
 
     def _static(self, name):
         fname = "index.html" if name in ("", "/", "/index.html") else name.lstrip("/")
@@ -233,6 +298,7 @@ class GlassHandler(BaseHTTPRequestHandler):
         ext = os.path.splitext(fname)[1]
         self.send_response(200)
         self.send_header("Content-Type", MIME.get(ext, "application/octet-stream"))
+        self._send_sec_headers()
         self.send_header("Content-Length", str(len(body)))
         # no-cache for shell files so visitors always get the current pane
         self.send_header("Cache-Control", "no-cache" if ext in (".html", ".js") else "max-age=300")
@@ -283,6 +349,7 @@ class GlassHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        self._send_sec_headers()
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
@@ -291,6 +358,7 @@ class GlassHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(GUESS_FORM_HTML)))
+        self._send_sec_headers()
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(GUESS_FORM_HTML)
@@ -329,6 +397,9 @@ class GlassHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if not self._rate_ok(self.client_address[0]):
+            return self._json(429, {"ok": False,
+                                    "error": "too many submissions, slow down"})
         if route == "/guess":
             # v2: number-only contract — a guess IS a number in 0..1
             return self._forward_talk(GUESS_PREFIX, "empty guess",
