@@ -742,7 +742,7 @@ function materialize(e){
   return e;
 }
 var CHIP_ORDER=["PREDICT","SETTLE","GATE","RECEIPT","SYNC","DELTA","preview"];
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");} /* v33: quotes escaped - attribute sinks must be safe */
 function chip(t){return '<span class="chip c-'+t+'">'+t+'</span>';}
 var ev_keys_order=["ts","pred_ts","settled_ts","timestamp","time","ts06"];
 function firstTs(ev){for(var i=0;i<ev_keys_order.length;i++){var v=ev[ev_keys_order[i]];if(typeof v==="string")return v;}return "";}
@@ -763,10 +763,10 @@ function fmtRow(ev){
   var btns=[];
   if(typeof ev.sha16==="string"||typeof ev.basis_sha==="string"){
     var sha=(ev.sha16!==undefined)?String(ev.sha16):String(ev.basis_sha);
-    btns.push('<button class="evbtn" data-copy-sha="'+sha+'">COPY SHA</button>');
+    btns.push('<button class="evbtn" data-copy-sha="'+esc(sha)+'">COPY SHA</button>');
   }
-  if(ev.n!==undefined&&ev.n!==null){btns.push('<button class="evbtn" data-act="row-verify" data-row-n="'+ev.n+'">VERIFY</button>');}
-  if((classify(ev)==="SETTLE")&&(ev.n!==undefined&&ev.n!==null)){btns.push('<button class="evbtn" data-act="row-settle" data-row-n="'+ev.n+'">SETTLE VIEW</button>');}
+  if(ev.n!==undefined&&ev.n!==null){btns.push('<button class="evbtn" data-act="row-verify" data-row-n="'+esc(String(ev.n))+'">VERIFY</button>');}
+  if((classify(ev)==="SETTLE")&&(ev.n!==undefined&&ev.n!==null)){btns.push('<button class="evbtn" data-act="row-settle" data-row-n="'+esc(String(ev.n))+'">SETTLE VIEW</button>');}
   var btnrow=btns.length?'<div class="evbtn-row">'+btns.join("")+'</div>':"";
   return '<div class="ev"><div class="top"><span class="ts">'+esc(firstTs(ev)||"&nbsp;")+'</span>'+chip(c)+
     '</div><div class="desc">'+esc(d)+'</div><pre class="mono">'+esc(body)+'</pre>'+btnrow+'</div>';

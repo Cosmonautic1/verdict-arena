@@ -1,5 +1,5 @@
-/* arena sw v33, cache arena-shell-v33, transport only */
-const CACHE = "arena-shell-v33"; /* v32 one-data-path: boot backfill feeds S.history AND the agent-card digest AND per-agent data from the same /events rows (cardBoot's private fetch removed); VERIFY deck body live from the same rows */ /* v28 multi-omega: /agents census sidecar + per-agent cards, h2h, leaderboard, held-out replay - all scoring stays in each Omega's atoms */ /* v27 bughunt pass: copy/share wiring, inline deck buttons on every deck, honest deck loading. */ /* v27: per-asset install, offline navigation fallback, brier ribbon shell */
+/* arena sw v34, cache arena-shell-v34, transport only */
+const CACHE = "arena-shell-v34"; /* v32 one-data-path: boot backfill feeds S.history AND the agent-card digest AND per-agent data from the same /events rows (cardBoot's private fetch removed); VERIFY deck body live from the same rows */ /* v28 multi-omega: /agents census sidecar + per-agent cards, h2h, leaderboard, held-out replay - all scoring stays in each Omega's atoms */ /* v27 bughunt pass: copy/share wiring, inline deck buttons on every deck, honest deck loading. */ /* v27: per-asset install, offline navigation fallback, brier ribbon shell */
 
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./banner.png"];
 const LIVE = ["/events", "/healthz", "/health", "/claim", "/guess"];

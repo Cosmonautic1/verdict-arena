@@ -42,6 +42,10 @@ RATE_MAX = 60                   # POST frames per IP per window (guess+claim);
                                 # behind a proxy all clients share one IP, so
                                 # this stays generous -- real global caps belong
                                 # at the proxy (accepted GLM 5.4 review H2)
+RATE_MAX_GET = 300              # GET budget for exec-heavy routes (/events,
+                                # /agents, /arena/replay) - roomy enough for
+                                # many viewers at 2s polls, tight enough to
+                                # stop exec-storm floods (audit P1-2)
 RATE_WINDOW = 60.0
 EXEC_SEM = threading.BoundedSemaphore(4)  # cap concurrent docker execs (C1)
 # Security headers applied to every response (public Funnel surface).
@@ -57,7 +61,15 @@ SEC_HEADERS = (
 )
 
 _RATE_LOCK = threading.Lock()
-_RATE_HITS = {}   # ip -> [window_start_ts, count]
+_RATE_HITS = {}       # ip -> [window_start_ts, count]  (POST bucket)
+_RATE_HITS_GET = {}   # separate GET bucket for exec-heavy routes
+
+def _prune(store, now):
+    """Opportunistic GC shared by both rate buckets."""
+    if len(store) > 4096:
+        cutoff = now - RATE_WINDOW
+        for k in [k for k, v in store.items() if v[0] < cutoff][:2048]:
+            store.pop(k, None)
 EXEC_TIMEOUT = 10.0             # docker exec budget (mirror answers in 2-5s)
 SEP = b"__ARENA_GLASS_SEP__"
 MISS = b"__ARENA_GLASS_MISS__"
@@ -249,34 +261,44 @@ class GlassHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_sec_headers(self):
-        """Hardening for the public Funnel surface: applied to every response."""
+        """Hardening for the public Funnel surface: applied to every response.
+
+        Frame policy is embed-aware (audit P1-4): ?embed=card is DESIGNED to
+        be framed by other pages, so those responses allow framing; the main
+        dashboard is locked to same-origin to defeat clickjacking.
+        """
         try:
+            embed = "embed=card" in (self.path or "")
             for k, v in SEC_HEADERS:
+                if k == "Content-Security-Policy":
+                    v = v + ("; frame-ancestors *" if embed
+                             else "; frame-ancestors 'self'")
                 self.send_header(k, v)
+            if not embed:
+                self.send_header("X-Frame-Options", "SAMEORIGIN")
         except Exception:
             pass
 
     @staticmethod
-    def _rate_ok(ip):
-        """Simple per-IP token window for POST frames (guess+claim combined).
+    def _rate_ok(ip, bucket="post"):
+        """Simple per-IP token window for POST frames (guess+claim combined)
+        and for the exec-heavy GET routes (separate, larger budget).
 
         Returns True to allow. Purely in-memory, best-effort hygiene against
         funnel abuse; never a content judgment.
         """
         now = time.monotonic()
+        cap = RATE_MAX if bucket == "post" else RATE_MAX_GET
+        store = _RATE_HITS if bucket == "post" else _RATE_HITS_GET
         with _RATE_LOCK:
-            ent = _RATE_HITS.get(ip)
+            ent = store.get(ip)
             if ent is None or now - ent[0] >= RATE_WINDOW:
-                _RATE_HITS[ip] = [now, 1]
-                # opportunistic GC so the dict cannot grow unbounded
-                if len(_RATE_HITS) > 4096:
-                    cutoff = now - RATE_WINDOW
-                    for k in [k for k, v in _RATE_HITS.items()
-                              if v[0] < cutoff][:2048]:
-                        _RATE_HITS.pop(k, None)
+                store[ip] = [now, 1]
+                # opportunistic GC so the dicts cannot grow unbounded
+                _prune(store, now)
                 return True
             ent[1] += 1
-            return ent[1] <= RATE_MAX
+            return ent[1] <= cap
 
     def _static(self, name):
         fname = "index.html" if name in ("", "/", "/index.html") else name.lstrip("/")
@@ -639,7 +661,10 @@ class GlassHandler(BaseHTTPRequestHandler):
         _mo_u = _moup(self.path)
 
         if _mo_u.path in ('/agents', '/agents/raw', '/arena/replay'):
-
+            # exec-heavy GET routes share the larger GET budget (P1-2)
+            if not self._rate_ok(self.client_address[0], bucket="get"):
+                return self._mo_send_json({'ok': False,
+                                           'error': 'too many requests'})
             return self._agents_endpoint(_mo_u.path, _mo_u.query)
         parsed = urlparse(self.path)
         route = parsed.path
@@ -658,6 +683,10 @@ class GlassHandler(BaseHTTPRequestHandler):
                 "now": datetime.now(timezone.utc).isoformat(),
             })
         if route == "/events":
+            # exec-heavy GET: shared GET budget (audit P1-2)
+            if not self._rate_ok(self.client_address[0], bucket="get"):
+                return self._json(429, {"ok": False,
+                                        "error": "too many requests, slow down"})
             return self._events(parsed)
         if route == "/atoms":
             return self._atoms()
@@ -767,7 +796,12 @@ class GlassHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", 0) or 0)
         except Exception:
             return self._json(400, {"ok": False, "error": "bad length"})
+        if length <= 0:
+            # audit P1-1: negative/zero length would block read(-1) forever
+            self.close_connection = True
+            return self._json(400, {"ok": False, "error": "bad length"})
         if length > BODY_CAP:
+            self.close_connection = True
             return self._json(413, {"ok": False, "error": "body too large"})
         body = self.rfile.read(length)
 
@@ -864,6 +898,7 @@ class GlassHandler(BaseHTTPRequestHandler):
         out = dict(reply) if isinstance(reply, dict) else {"reply": reply}
         out["claim"] = payload                              # verbatim echo
         out["transport"] = "glass passthrough (no interpretation)"
+        self.close_connection = True  # audit P2-2: no pipelined POST desync
         self._json(200, out)
 
     def log_message(self, fmt, *args):  # quiet, journal-readable
