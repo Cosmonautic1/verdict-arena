@@ -378,7 +378,7 @@ class GlassHandler(BaseHTTPRequestHandler):
 
             cands.append(_os.path.join(mdir, efile))
 
-        cands.append('/home/cosmonautic1/omega_memory_extract/arena_events.jsonl')
+        # no hardcoded operator host paths in shipped code (public-surface rule)
 
         for c in cands:
 
