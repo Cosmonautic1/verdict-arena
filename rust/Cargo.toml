@@ -1,0 +1,19 @@
+# arena-glass — Rust port of verdict_arena/glass/arena_glass.py (v3)
+# Transport-only: static pane + two verbatim proxies. The glass judges NOTHING.
+# std-only on purpose: no external crates, no async runtime.
+# The source file intentionally lives OUTSIDE the package dir, next to the
+# Python original under glass/, mirroring the "one pane, two languages" layout.
+
+[package]
+name = "arena-glass"
+version = "3.0.0"
+edition = "2021"
+description = "Verdict Arena glass v3 (Rust port of arena_glass.py, transport only)"
+
+[[bin]]
+name = "arena-glass"
+path = "../glass/arena_glass.rs"
+
+[profile.release]
+opt-level = 3
+lto = false
