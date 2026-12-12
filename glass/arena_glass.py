@@ -5,6 +5,7 @@
 # No scoring. No verdicts. No filtering. If judgment appears here, delete it.
 import json
 import os
+import shlex
 import subprocess
 import threading
 import time
@@ -37,8 +38,12 @@ PAYLOAD_CAP = 4000              # transport hygiene, not content judgment
 BODY_CAP = 65536
 MAX_TAIL_BYTES = 300000         # public hardening: cap any single events window
                                 # (backfill/truncation resend) to this byte budget
-RATE_MAX = 30                   # POST frames per IP per window (guess+claim combined)
+RATE_MAX = 60                   # POST frames per IP per window (guess+claim);
+                                # behind a proxy all clients share one IP, so
+                                # this stays generous -- real global caps belong
+                                # at the proxy (accepted GLM 5.4 review H2)
 RATE_WINDOW = 60.0
+EXEC_SEM = threading.BoundedSemaphore(4)  # cap concurrent docker execs (C1)
 # Security headers applied to every response (public Funnel surface).
 SEC_HEADERS = (
     ("X-Content-Type-Options", "nosniff"),
@@ -128,16 +133,19 @@ def _read_mirror_tail(start):
     needed (pure transport semantics, no content judgment).
     """
     path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
+    # defense-in-depth (GLM 5.4 L5): env-configured paths get shell-quoted
+    q = shlex.quote(path)
     cmd = ("if [ -f {p} ]; then sz=$(wc -c < {p}); "
            "lim=$((sz > {m} ? sz - {m} : 0)); st={n0}; "
            "[ \"$st\" -lt \"$lim\" ] && st=$lim; [ \"$st\" -gt \"$sz\" ] && st=$sz; "
            "if [ \"$st\" -gt 0 ]; then echo \"$sz TRIM=$st\"; else echo \"$sz\"; fi; "
            "echo {s}; tail -c +$((st + 1)) {p}; "
            "else echo {m2}; fi"
-           ).format(p=path, n0=start, s=SEP.decode(), m=MAX_TAIL_BYTES, m2=MISS.decode())
+           ).format(p=q, n0=start, s=SEP.decode(), m=MAX_TAIL_BYTES, m2=MISS.decode())
     try:
-        proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
-                              capture_output=True, timeout=EXEC_TIMEOUT)
+        with EXEC_SEM:
+            proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
+                                  capture_output=True, timeout=EXEC_TIMEOUT)
     except subprocess.TimeoutExpired:
         return None, None, start, "upstream timeout"
     except Exception as exc:  # docker down, no perms, ...
@@ -177,29 +185,14 @@ def _read_mirror_tail(start):
     return ev, raws, new_off, note
 
 
-def _read_trunc():
-    """Truncation helper: reset to byte 0 and resend whole file once."""
-    path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
-    cmd = "wc -c < {p}; echo {s}; cat {p}".format(p=path, s=SEP.decode())
-    try:
-        proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
-                              capture_output=True, timeout=EXEC_TIMEOUT)
-        head, raw = proc.stdout.split(SEP, 1)
-        last_nl = raw.rfind(b"\n")
-        consumed = raw[: last_nl + 1] if last_nl != -1 else b""
-        ev, raws = _parse_lines(consumed)
-        return ev, raws, len(consumed), "file truncated; full resend"
-    except Exception as exc:
-        return None, None, 0, "truncation reread failed: {!r}".format(exc)
-
-
 def _total_lines():
     """Transport telemetry only: total line count of the mirror file."""
-    path = "{}/{}".format(MIRROR_DIR, EVENTS_FILE)
-    cmd = "if [ -f {p} ]; then wc -l < {p}; else echo 0; fi".format(p=path)
+    q = shlex.quote("{}/{}".format(MIRROR_DIR, EVENTS_FILE))
+    cmd = "if [ -f {p} ]; then wc -l < {p}; else echo 0; fi".format(p=q)
     try:
-        proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
-                              capture_output=True, timeout=EXEC_TIMEOUT)
+        with EXEC_SEM:
+            proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c", cmd],
+                                  capture_output=True, timeout=EXEC_TIMEOUT)
         return int(proc.stdout.strip() or 0)
     except Exception:
         return -1
@@ -335,11 +328,13 @@ class GlassHandler(BaseHTTPRequestHandler):
 
     def _atoms(self):
         """Serve the checksummed arena-core library, same-origin, read-only."""
-        path = "{}/{}".format(MIRROR_DIR, "arena_core_v06.metta")
+        q = shlex.quote("{}/{}".format(MIRROR_DIR, "arena_core_v06.metta"))
         body = b""
         try:
-            proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "cat", path],
-                                  capture_output=True, timeout=EXEC_TIMEOUT)
+            with EXEC_SEM:
+                proc = subprocess.run(["docker", "exec", OMEGA_CONTAINER, "sh", "-c",
+                                       "cat %s" % q],
+                                      capture_output=True, timeout=EXEC_TIMEOUT)
             body = proc.stdout if proc.returncode == 0 else \
                 b"; library temporarily unreachable - honest empty, nothing faked\n"
         except Exception:
@@ -370,6 +365,8 @@ class GlassHandler(BaseHTTPRequestHandler):
             start = _hwm_get(EVENTS_FILE)
         else:
             try:
+                if len(qs["hwm"][0]) > 24:  # GLM 5.4 L2: huge digit strings
+                    return self._json(400, {"ok": False, "error": "bad hwm"})
                 start = int(qs["hwm"][0])
             except Exception:
                 return self._json(400, {"ok": False, "error": "bad hwm"})
@@ -397,7 +394,20 @@ class GlassHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        # GLM 5.4 H1: HTTP desync guards -- reject chunked/duplicate length,
+        # and always drop the connection on early error replies.
+        te = (self.headers.get("Transfer-Encoding") or "").strip()
+        if te:
+            self.close_connection = True
+            return self._json(400, {"ok": False,
+                                    "error": "transfer-encoding not accepted"})
+        cls = self.headers.get_all("Content-Length") or []
+        if len(cls) > 1:
+            self.close_connection = True
+            return self._json(400, {"ok": False,
+                                    "error": "conflicting content-length"})
         if not self._rate_ok(self.client_address[0]):
+            self.close_connection = True
             return self._json(429, {"ok": False,
                                     "error": "too many submissions, slow down"})
         if route == "/guess":
@@ -476,7 +486,15 @@ class GlassHandler(BaseHTTPRequestHandler):
         payload = text.strip()
         if not payload:
             return self._json(400, {"ok": False, "error": empty_err})
+        # GLM 5.4 M1: frame-injection guard -- control chars must not reach
+        # the engine channel (a CR/LF could forge a new ARENA- frame).
+        payload = "".join(ch for ch in payload
+                          if ch in "\t" or ord(ch) >= 32).strip()
+        if not payload:
+            return self._json(400, {"ok": False,
+                                    "error": "control characters not accepted"})
         if len(payload) > PAYLOAD_CAP:
+            self.close_connection = True
             return self._json(413, {"ok": False, "error": cap_err_fmt.format(PAYLOAD_CAP)})
         # forward VERBATIM through the omega-talk channel. One attempt.
         frame = prefix + payload
@@ -488,13 +506,15 @@ class GlassHandler(BaseHTTPRequestHandler):
             with urllib.request.urlopen(req, timeout=EXEC_TIMEOUT) as resp:
                 upstream = resp.read()
         except Exception as exc:
-            detail = None
+            # GLM 5.4 M2: generic client error; upstream detail stays server-side
             try:
-                detail = exc.read().decode("utf-8", "replace")[:400]  # type: ignore
+                log_line = "forward_talk failure: {!r}".format(exc)
+                with open(LOG_FILE, "a", encoding="utf-8") as f:
+                    f.write("{} {}\n".format(
+                        datetime.now(timezone.utc).isoformat(), log_line))
             except Exception:
                 pass
-            return self._json(502, {"ok": False, "error": "omega-talk unreachable",
-                                    "detail": detail or repr(exc)})
+            return self._json(502, {"ok": False, "error": "omega-talk unreachable"})
         try:
             reply = json.loads(upstream.decode("utf-8", "replace"))
         except Exception:
