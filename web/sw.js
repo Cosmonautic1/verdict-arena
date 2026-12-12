@@ -1,5 +1,6 @@
-/* arena sw v27, cache arena-shell-v27, transport only */
-const CACHE = "arena-shell-v27"; /* v27 bughunt pass: copy/share wiring, inline deck buttons on every deck, honest deck loading. */ /* v25: function buttons pass - row verify/copy-sha/settle-view, empty-state CTAs, banner CTA, copy-library, copy flash */ /* v24: per-asset install, offline navigation fallback, brier ribbon shell */
+/* arena sw v30, cache arena-shell-v30, transport only */
+const CACHE = "arena-shell-v30"; /* v28 multi-omega: /agents census sidecar + per-agent cards, h2h, leaderboard, held-out replay - all scoring stays in each Omega's atoms */ /* v27 bughunt pass: copy/share wiring, inline deck buttons on every deck, honest deck loading. */ /* v27: per-asset install, offline navigation fallback, brier ribbon shell */
+
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./banner.png"];
 const LIVE = ["/events", "/healthz", "/health", "/claim", "/guess"];
 

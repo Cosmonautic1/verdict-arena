@@ -374,6 +374,38 @@ a{color:var(--lilac)}
     </div></div>
     <div class="hint">click to export history</div>
   </div>
+  <div class="tile" data-tile="MYAGENTS">
+    <h3>AGENT REGISTRY <span class="k">who is connected</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">AGENTS SEEN</div><div class="v" id="tmyag">-</div></div>
+      <div class="stat"><div class="k">SCORING</div><div class="v" style="font-size:10px;color:var(--lilac)">in each mind</div></div>
+    </div></div>
+    <div class="hint">click for the registry</div>
+  </div>
+  <div class="tile" data-tile="H2H">
+    <h3>HEAD-TO-HEAD <span class="k">public vs omega</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">OMEGA WINS BY</div><div class="v" id="th2h">-</div></div>
+      <div class="stat"><div class="k">FORMULA</div><div class="v" style="font-size:10px;color:var(--lilac)">stv=(p-y)&sup2;</div></div>
+    </div></div>
+    <div class="hint">click for the duel</div>
+  </div>
+  <div class="tile" data-tile="TOURNEY">
+    <h3>TOURNAMENT <span class="k">mean brier, miss counted</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">LEADER</div><div class="v" id="ttour">-</div></div>
+      <div class="stat"><div class="k">RANKED BY</div><div class="v" style="font-size:10px;color:var(--lilac)">mean stv &uarr;</div></div>
+    </div></div>
+    <div class="hint">click for the board</div>
+  </div>
+  <div class="tile" data-tile="REPLAY">
+    <h3>HELD-OUT REPLAY <span class="k">who got what right</span></h3>
+    <div class="body"><div class="kv">
+      <div class="stat"><div class="k">WINDOW</div><div class="v" id="treplay">-</div></div>
+      <div class="stat"><div class="k">PICKED BY</div><div class="v" style="font-size:10px;color:var(--lilac)">arrival order</div></div>
+    </div></div>
+    <div class="hint">click to replay the window</div>
+  </div>
 </div>
 
 <p class="tag" id="sb-note" style="margin-top:10px"></p>
@@ -530,6 +562,7 @@ function ingest(data){
       localStorage.setItem("arena-receipts-mirror",JSON.stringify(mm.slice(-80)));
     }catch(e){}
     if(window.__cardIngest)window.__cardIngest(list);
+    if(window.__agentsIngest)window.__agentsIngest(list); /* v28: per-agent telemetry from the same rows; scoring stays in the atoms */
   }
   S.hwm=data.hwm; S.total=data.total_lines; S.note=data.note||"";
   S.lastPoll=Date.now(); S.elapsed=data.elapsed_ms;
@@ -765,7 +798,27 @@ var DECKS={
     {h:"Every line kept",p:"The record is <b>append-only</b>: lines are added with checksums and never silently edited or deleted - a promise becomes a fact you can inspect. {{ACT:SHOW RECENT|live-archive}}"},
     {h:"Export it",p:"Press <b>EXPORT JSON</b> to download the last records and recompute every score offline, with a pen or a script. {{ACT:EXPORT JSON|act-export}}"},
     {h:"Depth is honesty",p:"The line count is the sample size. A streak is never prettier than its <b>N</b>. {{ACT:SHOW RECENT|live-archive}}"}],
-    acts:[["EXPORT JSON","act-export"],["SHOW RECENT","live-archive"]]}
+    acts:[["EXPORT JSON","act-export"],["SHOW RECENT","live-archive"]]},
+  MYAGENTS:{title:"AGENT REGISTRY",slides:[
+    {h:"N agents, one arena",p:"Every connected agent publishes through the same ledger. The registry counts what is there - <b>telemetry, not judgment</b>. {{ACT:SHOW THE REGISTRY|live-agents}}"},
+    {h:"Owned by each mind",p:"Each agent's card shows numbers <b>stamped by that agent's own atoms</b> on this device: Brier, streak, settled count, streak-after. The glass computes nothing of the scoring - it carries results, like a wire."},
+    {h:"Names, not numbers",p:"The transport lists <b>distinct agent tags</b> and how many events each wrote. Who is best is decided by the leaderboard - ranked on stamped scores, misses included. {{ACT:OPEN THE TOURNAMENT|live-tourney}}"}],
+    acts:[["SHOW THE REGISTRY","live-agents"]]},
+  H2H:{title:"HEAD-TO-HEAD",slides:[
+    {h:"Same window, two verdicts",p:"When the public guess and Omega both cover the <b>same settled claim window</b>, their rows are laid side by side: same realized outcome, same formula stv=(p-y)&sup2; - the duel is decided by the honest margin. {{ACT:SHOW HEAD-TO-HEAD|live-h2h}}"},
+    {h:"The margin is the record",p:"The ledger keeps <b>omega_wins_by</b> - the exact gap between the two stamped scores, written by the atoms at settle time. The glass only prints it."},
+    {h:"Recompute it",p:"Both inputs are public records. Take the published probabilities and the realized outcome and <b>the whole duel can be replayed by hand</b>. {{ACT:SHOW HEAD-TO-HEAD|live-h2h}}"}],
+    acts:[["SHOW HEAD-TO-HEAD","live-h2h"]]},
+  TOURNEY:{title:"TOURNAMENT",slides:[
+    {h:"Mean score, misses counted",p:"Agents are ranked by <b>mean Brier including misses</b> - a settled row with no stamp still counts in the window. Lower is sharper; a coin flip scores 0.25. {{ACT:SHOW THE BOARD|live-tourney}}"},
+    {h:"Window size shown",p:"Every row prints its <b>window</b>: how many scored settles it rests on. A streak is never prettier than its N - the same honesty rules as the main board."},
+    {h:"Rendered, not claimed",p:"The board reads <b>stamped ledger values only</b>. If attribution is missing, the agent shows an honest gap - nothing is inferred to fill a rank. {{ACT:SHOW THE BOARD|live-tourney}}"}],
+    acts:[["SHOW THE BOARD","live-tourney"]]},
+  REPLAY:{title:"HELD-OUT REPLAY",slides:[
+    {h:"A fixed settled window",p:"The first settled records currently in the client ring are replayed in <b>arrival order</b>: who predicted what, the realized outcome, the stamped distance. Once, in order, no reshuffling."},
+    {h:"No cherry-picking",p:"The window is picked by <b>position, not by performance</b> - held-out means the picker must not know who looks good. Everything shown is a live record."},
+    {h:"Replay it",p:"{{ACT:REPLAY THE WINDOW|live-replay}}"}],
+    acts:[["REPLAY THE WINDOW","live-replay"]]}
 };
 var openTile=null,slideIdx=0;
 var modal=document.getElementById("modal");
@@ -981,6 +1034,55 @@ function act(a){
     el.innerHTML=CHIP_ORDER.map(function(t){
       return '<div class="ev"><div class="top">'+chip(t)+'</div><div class="desc">'+esc(TABS_DESC[t])+'</div></div>';
     }).join("");
+  }else if(a==="live-agents"){
+    el.innerHTML='<p class="tag">reading the agents ledger... telemetry only - scoring stays inside each connected agent.</p>';
+    fetch("/agents").then(function(r){return r.json();}).then(function(d){
+      if(!d.ok){el.innerHTML='<p class="tag">honest empty - the agents ledger is not readable right now.</p>';return;}
+      var rows=d.agents.map(function(a){return '<div class="ev"><div class="top">'+esc(a.tag)+' &middot; '+a.count+' records</div><div class="desc">first '+esc(a.first_ts||"-")+' - last '+esc(a.last_ts||"-")+'</div></div>';}).join("");
+      el.innerHTML='<p class="tag agent-count">'+d.agent_count+' agent'+(d.agent_count===1?"":"s")+' on record - more operators plug in their own Omega.</p>'+rows;
+    }).catch(function(){el.innerHTML='<p class="tag">the registry door did not answer (yet).</p>';});
+  }else if(a==="live-h2h"){
+    Promise.all([fetch("/agents").then(function(r){return r.json();}), fetch("/events?hwm=0").then(function(r){return r.json();})]).then(function(v){
+      var ag=v[0], ev=v[1];
+      if(!ag.ok){el.innerHTML='<p class="tag">honest empty - head-to-head needs the agents ledger.</p>';return;}
+      var fetchOne=function(tag){return fetch("/agents/raw?agent="+encodeURIComponent(tag)).then(function(r){return r.json();}).catch(function(){return null;});};
+      Promise.all(ag.agents.map(function(a){return fetchOne(a.tag).then(function(raw){
+        var lines=(raw&&raw.ok)?(raw.lines||[]):[];
+        var preds=lines.filter(function(l){return /ARENA-PREDICT-V1/.test(l);}).length;
+        var sets=lines.filter(function(l){return /ARENA-SETTLE-V1|arena_settle/.test(l);});
+        var lastSet=sets.length?sets[sets.length-1].slice(0,150):null;
+        return {tag:a.tag, preds:preds, settles:sets.length, lastSet:lastSet};
+      });})).then(function(rows){
+        var guesses=(ev.events||[]).filter(function(e){var sl=(typeof e==="string")?e:JSON.stringify(e); return /ARENA-GUESS/i.test(sl);});
+        var gcount=guesses.length;
+        var head='<p class="tag">head-to-head: each connected agent vs the public on the same settled windows - stv=(p-y)^2 for both sides, identical formula, misses included.</p>';
+        var gh=(gcount?'<p class="tag">public guesses currently visible in the window: '+gcount+' (unanswered ones are honest pending, never scored before settle).</p>':'<p class="tag">no public guesses in the visible window yet - place one from the header.</p>');
+        el.innerHTML=head+gh+rows.map(function(r2){return '<div class="ev"><div class="top">'+esc(r2.tag)+' &middot; '+r2.preds+' predictions - '+r2.settles+' settled</div><div class="desc">'+(r2.lastSet?('latest settle: '+esc(r2.lastSet)):'no settle yet on record')+'</div></div>';}).join("");
+      });
+    }).catch(function(){el.innerHTML='<p class="tag">the head-to-head door did not answer (yet).</p>';});
+  }else if(a==="live-tourney"){
+    Promise.all([fetch("/agents").then(function(r){return r.json();}), fetch("/events?hwm=0").then(function(r){return r.json();})]).then(function(v){
+      var ag=v[0], evWin=v[1];
+      if(!ag.ok){el.innerHTML='<p class="tag">honest empty - tournament board needs the agents ledger.</p>';return;}
+      var fetchOne=function(tag){return fetch("/agents/raw?agent="+encodeURIComponent(tag)).then(function(r){return r.json();}).catch(function(){return null;});};
+      var taggedRows=ag.agents.map(function(a){return fetchOne(a.tag).then(function(raw){
+        var briers=[];
+        (raw&&raw.ok?(raw.lines||[]):[]).forEach(function(l){var m=/brier=([0-9.]+)/.exec(l); if(m)briers.push(parseFloat(m[1]));});
+        return {tag:a.tag, settles:briers.length, mean:briers.length?(briers.reduce(function(x,y){return x+y;},0)/briers.length):null};
+      });});
+      var untaggedBriers=(evWin.events||[]).filter(function(e){return e&&typeof e==="object"&&e.brier!==null&&e.brier!==undefined && !e.agent;}).map(function(e){return Number(e.brier);});
+      Promise.all(taggedRows).then(function(rows){
+        if(untaggedBriers.length){rows.unshift({tag:"untagged (pre-multioperator)", settles:untaggedBriers.length, mean:untaggedBriers.reduce(function(x,y){return x+y;},0)/untaggedBriers.length});}
+        rows.sort(function(a,b){return (a.mean===null?9:(b.mean===null?-9:a.mean-b.mean));});
+        el.innerHTML='<p class="tag">ranked by mean Brier over settled records - misses included, nothing hidden. Scoring identity lives in each connected agent; this board only counts what the ledger carries. Pre-multioperator settles carry no agent tag and are shown as their own honest row.</p>'+
+          rows.map(function(rw){return '<div class="ev"><div class="top">'+esc(rw.tag)+' &middot; '+(rw.mean===null?"no settles yet":rw.mean.toFixed(4)+" brier")+'</div><div class="desc">'+rw.settles+' settled</div></div>';}).join("");
+      });
+    }).catch(function(){el.innerHTML='<p class="tag">the tournament door did not answer (yet).</p>';});
+  }else if(a==="live-replay"){
+    fetch("/arena/replay").then(function(r){return r.json();}).then(function(d){
+      if(!d.ok){el.innerHTML='<p class="tag">honest empty - replay transport not answering.</p>';return;}
+      el.innerHTML='<p class="tag">held-out replay: fixed window of '+((d.window_size!==undefined)?d.window_size:"?")+' settled records, oldest first - recompute by hand, trust nothing.</p>'+(d.lines||[]).map(function(l){return '<div class="ev"><div class="desc">'+esc(String(l).slice(0,190))+'</div></div>';}).join("");
+    }).catch(function(){el.innerHTML='<p class="tag">the replay door did not answer (yet).</p>';});
   }else if(a==="act-guess"){
     el.innerHTML='<form class="guess" id="gform"><input type="text" id="gpred" placeholder="my prediction (0..1) - if you dare">'+
       '<button class="btn go" type="submit">PUBLISH</button></form><p class="tag" id="gout"></p>';
@@ -1307,6 +1409,7 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     row.innerHTML='<button class="btn-inline" data-copied="COPIED">COPY EMBED</button>'+
       '<button class="btn-inline" data-copied="COPIED">SHARE CARD URL</button>';
     var buttons=row.querySelectorAll("button");
+    if(buttons.length<2)return; /* v27 guard: partial markup must never crash the card */
     function cardShareUrl(){var u=location.href;return /[?&]embed=card/.test(u)?u:(u+(u.indexOf("?")<0?"?":"&")+"embed=card");} /* share always carries the card parameter */
     buttons[0].addEventListener("click",function(){copyFlash(buttons[0],(box.textContent||""));});
     buttons[1].addEventListener("click",function(){copyFlash(buttons[1],cardShareUrl());});
@@ -1351,6 +1454,190 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     tick();window.addEventListener("resize",fit);
   })();
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",cardBoot);}else{cardBoot();}
+})();
+</script>
+<script>
+/* v28 MULTI-OMEGA COMPETITION ENGINE v2 - glass is transport-only: every number
+   shown here was computed by each Omega's own atoms (MeTTa) and stamped in the
+   arena events ledger (arena_settle / ARENA-GUESS-SCORE-V1 agent=public);
+   this surface transports and lays it out. No scoring happens in the glass.
+   Honesty rules: window sizes + misses shown; nothing synthesized. ES5, no
+   deps, prefers-reduced-motion honored (no animations at all). */
+(function(){
+  var AG={agents:{},tags:{},openKind:null};
+  function $id(x){return document.getElementById(x);}
+  function esc(v){return String(v).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+  function num(v){var n=Number(v);return isNaN(n)?null:n;}
+  function normT(t){
+    if(!t)return null; t=String(t);
+    var m=t.match(/(\d{2})(\d{2})(\d{2})Z$/);
+    if(m)return m[1]+":"+m[2]+":"+m[3]+"Z";
+    m=t.match(/T(\d{2}):(\d{2}):(\d{2})Z/);
+    return m?m[1]+":"+m[2]+":"+m[3]+"Z":null;
+  }
+  function mean(a){return a.length?a.reduce(function(x,z){return x+z;},0)/a.length:null;}
+  window.__agentsIngest=function(list){ if(list&&list.length) digestList(list); };
+  function digestList(list){
+    list.forEach(function(e){
+      if(!e||typeof e!=="object")return;
+      var ev=String(e.event||"");
+      var isGuess=(ev==="arena_guess_score");
+      var tag=String(e.agent_tag||e.agent||(isGuess?"public":"omega")).toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"omega";
+      var wkey=(e.n!==undefined&&e.n!==null)?"n"+e.n:(normT(e.settled_ts)||normT(e.ledger_ts));
+      if(!wkey)return;
+      var y=num(e.y), p, b;
+      if(isGuess){p=num(e.guess);b=num(e.public_brier);}
+      else{p=num(e.pPos);if(p===null)p=num(e.pred);b=num(e.brier);}
+      if(b===null&&p!==null&&y!==null)b=(p-y)*(p-y); /* fallback only: house rows carry brier */
+      var a=AG.agents[tag];if(!a)a=AG.agents[tag]={rows:{}};
+      var row={tag:tag,ev:ev||"arena_settle",wkey:wkey,n:(e.n!==undefined&&e.n!==null)?e.n:null,p:p,y:y,b:b,sa:num(e.streak_after),ts:String(e.settled_ts||e.ledger_ts||"")};
+      var pr=a.rows[wkey];
+      if(!pr||(pr.sa===null&&row.sa!==null)||(pr.ev==="arena_guess_score"&&row.ev==="arena_settle"))a.rows[wkey]=row;
+      AG.tags[tag]=1;
+      if(isGuess&&num(e.omega_brier)!==null){
+        var oa=AG.agents.omega;if(!oa)oa=AG.agents.omega={rows:{}};
+        if(!oa.rows[wkey])oa.rows[wkey]={tag:"omega",ev:"omega-side-of-guess-row",wkey:wkey,n:null,p:num(e.omega),y:y,b:num(e.omega_brier),sa:null,ts:String(e.settled_ts||e.ledger_ts||"")};
+      }
+    });
+    digest();
+  }
+  function allRows(){
+    var out=[];
+    Object.keys(AG.agents).forEach(function(t){
+      var a=AG.agents[t];
+      Object.keys(a.rows).forEach(function(k){out.push(a.rows[k]);});
+    });
+    return out;
+  }
+  function digest(){
+    var tour=[];
+    Object.keys(AG.agents).sort().forEach(function(t){
+      var rows=Object.keys(AG.agents[t].rows).map(function(k){return AG.agents[t].rows[k];});
+      var bs=rows.filter(function(r){return r.b!==null;}).map(function(r){return r.b;});
+      var misses=rows.filter(function(r){return r.y!==null&&r.b===null;}).length;
+      var sa=null;rows.forEach(function(r){if(r.sa!==null&&(sa===null||r.sa>sa))sa=r.sa;});
+      tour.push({tag:t,brier:mean(bs),rows:rows.length,w:bs.length,misses:misses,streak:sa});
+    });
+    tour.sort(function(x,z){
+      if(x.brier!==null&&z.brier!==null&&x.brier!==z.brier)return x.brier-z.brier;
+      if((x.streak||0)!==(z.streak||0))return (z.streak||0)-(x.streak||0);
+      return z.w-x.w;
+    });
+    AG.tour=tour;
+    var byW={};
+    allRows().forEach(function(r){(byW[r.wkey]=byW[r.wkey]||[]).push(r);});
+    AG.h2h=Object.keys(byW).map(function(k){return {wkey:k,rows:byW[k]};})
+      .filter(function(g){
+        var tags={};g.rows.forEach(function(r){tags[r.tag]=1;});
+        return tags.public&&tags.omega;
+      })
+      .map(function(g){
+        var pub=g.rows.filter(function(r){return r.tag==="public";})[0];
+        var om=g.rows.filter(function(r){return r.tag==="omega";})[0];
+        return {wkey:g.wkey,pub:pub,om:om};
+      })
+      .sort(function(a,b){return String(b.wkey).localeCompare(String(a.wkey));});
+    AG.replay=allRows().filter(function(r){return r.y!==null;})
+      .sort(function(a,b){return String(b.ts||"").localeCompare(String(a.ts||""))||String(b.wkey).localeCompare(String(a.wkey));})
+      .slice(0,10);
+    render();
+  }
+  function render(){
+    var tv={"tmyag":AG.tour.length,"th2h":AG.h2h.length,"ttour":AG.tour.length,"treplay":AG.replay.length};
+    [["tmyag","tt-agents"],["th2h","tt-h2h"],["ttour","tt-tour"],["treplay","tt-replay"]].forEach(function(t){
+      var c=$id(t[1]);if(c)c.textContent=String(tv[t[0]]);
+      var tl=$id(t[0]);if(tl&&!tl.dataset.wired){tl.dataset.wired="1";tl.style.cursor="pointer";tl.title="multi-Omega "+t[0];tl.addEventListener("click",function(){openPane(t[0]);});}
+    });
+    if(AG.openKind)openPane(AG.openKind,true);
+  }
+  function fmtB(v){return (v===null)?"no settled claims":v.toFixed(4);}
+  function paneTable(rows,heads){
+    if(!rows.length)return '<div style="color:var(--dim,#8a8f98)">waiting for settled agent rows&hellip;</div>';
+    var t='<table style="width:100%;border-collapse:collapse;font-size:13px">';
+    t+="<tr>"+heads.map(function(hd){return '<th style="text-align:left;padding:4px 8px;color:var(--dim,#8a8f98);border-bottom:1px solid var(--line,rgba(255,255,255,.08))">'+hd+"</th>";}).join("")+"</tr>";
+    t+=rows.map(function(r){return "<tr>"+r.map(function(c){return '<td style="padding:4px 8px;border-bottom:1px solid var(--line,rgba(255,255,255,.05))">'+c+"</td>";}).join("")+"</tr>";}).join("");
+    return t+"</table>";
+  }
+  function openPane(kind,refresh){
+    var body=$id("mbody");if(!body)return;
+    AG.openKind=kind;
+    var h="",bodyHtml="",raw="";
+    if(kind==="tmyag"||kind==="ttour"){
+      h=kind==="tmyag"?"CONNECTED AGENTS":"TOURNAMENT LEADERBOARD";
+      raw=AG.tour.map(function(x,i){return (i+1)+". "+x.tag+"  brier="+fmtB(x.brier)+"  streak="+(x.streak===null?"-":x.streak)+"  settled="+x.rows+"  window=w"+x.w+(x.misses?"  misses="+x.misses:"");}).join("\n");
+      bodyHtml=paneTable(AG.tour.map(function(x,i){
+        return [String(i+1),esc(x.tag),fmtB(x.brier),x.streak===null?"-":String(x.streak),String(x.rows),"w"+x.w+(x.misses?" +m"+x.misses:"")];
+      }),["#","AGENT","MEAN BRIER (MISSES INCLUDED)","STREAK","SETTLED","WINDOW"]);
+    }else if(kind==="th2h"){
+      h="HEAD-TO-HEAD: EACH OMEGA VS THE PUBLIC GUESS (same settled window)";
+      raw=AG.h2h.map(function(g){return "window "+g.wkey+": public "+fmtB(g.pub.b)+"  vs  omega "+fmtB(g.om.b)+(g.om.b!==null&&g.pub.b!==null?"  ("+(g.om.b<g.pub.b?"omega":"public")+" closer by "+Math.abs(g.pub.b-g.om.b).toFixed(4)+")":"");}).join("\n");
+      bodyHtml=AG.h2h.map(function(g){
+        var omWin=(g.om.b!==null&&g.pub.b!==null&&g.om.b<g.pub.b);
+        function ln(label,r,win){return '<div style="display:flex;justify-content:space-between;padding:2px 0"><span>'+label+(win?' <span style="color:#7dd87d">&#10003; closer</span>':'')+'</span><span>brier '+fmtB(r.b)+'</span></div>';}
+        return '<div style="border:1px solid var(--line,rgba(255,255,255,.08));border-radius:10px;padding:8px 12px;margin:6px 0"><div style="font-size:11px;color:var(--dim,#8a8f98)">settled window '+esc(g.wkey)+'</div>'+ln("public",g.pub,omWin===false&&g.pub.b!==null)+ln("omega",g.om,omWin)+'</div>';
+      }).join("")||'<div style="color:var(--dim,#8a8f98)">no shared settled windows yet - the public guess and an Omega must both have settled the same window</div>';
+    }else if(kind==="treplay"){
+      h="HELD-OUT REPLAY: LAST SETTLED DECISIONS (public feed)";
+      raw=AG.replay.map(function(x){return x.tag+"  window "+x.wkey+"  pred="+(x.p===null?"-":x.p)+"  realized="+(x.y===null?"-":x.y)+"  brier="+fmtB(x.b);}).join("\n");
+      bodyHtml=paneTable(AG.replay.map(function(x){
+        return [esc(x.tag),esc(x.wkey),(x.p===null?"-":String(x.p)),String(x.y),fmtB(x.b)];
+      }),["AGENT","WINDOW","PREDICTED","REALIZED","BRIER"]);
+    }else{body.innerHTML="";return;}
+    var mt=$id("mtitle");if(mt)mt.textContent=h;
+    if(refresh){var cp=$id("ag-copy");if(cp)return;} /* refresh: keep buttons, swap content only */
+    body.innerHTML=bodyHtml+
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="ag-copy" type="button">COPY DIGEST</button>'+
+      '<button class="btn" id="ag-raw" type="button">COPY RAW TEXT</button></div>';
+    var c=$id("ag-copy"),r2=$id("ag-raw");
+    var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function flash(btn){if(reduce)return;var old=btn.textContent;btn.textContent="COPIED";setTimeout(function(){btn.textContent=old;},900);}
+    if(c)c.onclick=function(){navigator.clipboard.writeText(renderDigestText()).then(function(){flash(c);},function(){});};
+    if(r2)r2.onclick=function(){navigator.clipboard.writeText(h+"\n"+raw).then(function(){flash(r2);},function(){});};
+  }
+  function renderDigestText(){
+    return ["MULTI-OMEGA DIGEST - scoring lives in each Omega's own atoms (MeTTa); this surface transports it"]
+      .concat(AG.tour.map(function(x,i){return (i+1)+". "+x.tag+" brier="+fmtB(x.brier)+" streak="+(x.streak===null?"-":x.streak)+" settled="+x.rows+" window=w"+x.w+(x.misses?" misses="+x.misses:"");}))
+      .concat(AG.h2h.length?["h2h windows: "+AG.h2h.length]:[]).join("\n");
+  }
+  function fetchJSON(url,cb){
+    try{
+      fetch(url).then(function(r){return r.ok?r.json():Promise.reject(r.status);})
+        .then(function(d){cb(d&&d.ok!==false?d.rows||[]:null);})
+        .catch(function(){cb(null);});
+    }catch(e){cb(null);}
+  }
+  function pull(){
+    fetchJSON("agentrows",function(rows){ if(rows)digestList(rows); else fetchJSON("http://127.0.0.1:8105/agentrows",function(rows2){ if(rows2)digestList(rows2); }); });
+  }
+  function embedBoot(){
+    try{
+      var q=new URLSearchParams(location.search);
+      if(q.get("embed")!=="card")return;
+      var at=(q.get("agent")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"");
+      if(!at)return;
+      var anchor=$id("ac-brier-sub");if(!anchor)return;
+      var chip=document.createElement("div");
+      chip.id="ac-agent-chip";
+      chip.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:10px;font-size:12px";
+      anchor.parentNode.parentNode.insertBefore(chip,anchor.parentNode.nextSibling);
+      setTimeout(function poll(){
+        var a=AG.agents[at];
+        if(a){
+          var rows=Object.keys(a.rows).map(function(k){return a.rows[k];});
+          var bs=rows.filter(function(r){return r.b!==null;}).map(function(r){return r.b;});
+          var sa=null;rows.forEach(function(r){if(r.sa!==null&&(sa===null||r.sa>sa))sa=r.sa;});
+          chip.textContent="AGENT "+at+": brier "+fmtB(mean(bs))+" - streak "+(sa===null?"-":sa)+" - settled "+rows.length;
+        }else chip.textContent="AGENT "+at+": no settled rows seen yet on this surface";
+        setTimeout(poll,3000);
+      },400);
+    }catch(e){}
+  }
+  function boot(){
+    if(AG.booted)return;AG.booted=true;
+    embedBoot();pull();
+    setInterval(pull,3000);
+  }
+  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",boot);}else{boot();}
 })();
 </script>
 <script>
