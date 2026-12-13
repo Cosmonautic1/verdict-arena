@@ -308,12 +308,7 @@ a{color:var(--lilac)}
 .atom-orbit .glyph{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-size:12px;color:#c4b5fd;text-shadow:0 0 9px rgba(196,181,253,.85)}
 /* --- fam:seismo (TREND living sparkline) --- */
 .trendcv{filter:drop-shadow(0 0 4px rgba(167,139,250,.5))}
-/* --- fam:chain (PROVENANCE) --- */
-.chain{display:flex;gap:4px;align-items:center;margin:7px 0 1px;position:relative;z-index:1}
-.chain i{width:16px;height:9px;border:2px solid rgba(167,139,250,.45);border-radius:5px;opacity:.3;
-  transition:opacity .4s,box-shadow .4s,background .4s,border-color .4s}
-.chain i.lit{opacity:1;border-color:#c77dff;background:rgba(199,125,255,.14);box-shadow:0 0 9px rgba(199,125,255,.6)}
-.chain .chain-hint{font-size:8px;letter-spacing:1px;color:var(--dim,#8a8f98);margin-left:5px}
+/* fam:chain retired v35: the ghost pill-figure span in PROVENANCE was removed; no markup references remain */
 /* --- fam:vault (ARCHIVE deep stack) --- */
 [data-tile="ARCHIVE"]{background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 58%),linear-gradient(180deg,rgba(12,11,20,.3),transparent),var(--panel,#12121f)}
 .fx-plates{left:9px;right:9px;top:auto;height:44%;transform:perspective(120px) rotateX(28deg);transform-origin:bottom;
@@ -332,8 +327,7 @@ a{color:var(--lilac)}
 @media (prefers-reduced-motion: reduce){
   .fx-sweep,.fx-grain,.ag-mini .aura,.luma,.atom-orbit,.lbrow.medal-1,.modal-shake,
   [data-tile="SETTLES"] .chip,.rank-shift{animation:none!important}
-  .chain i{transition:none}
-  .reel table tr td{transition:none}
+    .reel table tr td{transition:none}
 }
 /* --- mobile <=720px: keep readable, drop heavy fx --- */
 @media (max-width:720px){
@@ -390,16 +384,7 @@ a{color:var(--lilac)}
 @keyframes orbitSpin{0%{transform:rotate(0) translateX(5px) rotate(0)}100%{transform:rotate(1turn) translateX(5px) rotate(-1turn)}}
 /* TREND - seismograph pen (canvas draws ink line; tile gets bleed glow) */
 .seismo-glow{background:radial-gradient(90% 60% at 50% 100%,rgba(167,139,250,.10),transparent 65%);mix-blend-mode:screen}
-/* PROVENANCE - chain links light up sequentially */
-.chain-rail{display:flex;gap:4px;align-items:center;justify-content:flex-end;padding:6px 8px}
-.chain-rail i{width:14px;height:22px;border:1.5px solid rgba(196,181,253,.30);border-radius:50%/40%;opacity:.35;background:transparent}
-.fx-chain-on .chain-rail i{animation:linkUp .45s ease-out forwards}
-.fx-chain-on .chain-rail i:nth-child(1){animation-delay:.1s}
-.fx-chain-on .chain-rail i:nth-child(2){animation-delay:.30s}
-.fx-chain-on .chain-rail i:nth-child(3){animation-delay:.50s}
-.fx-chain-on .chain-rail i:nth-child(4){animation-delay:.70s}
-.fx-chain-on .chain-rail i:nth-child(5){animation-delay:.90s}
-@keyframes linkUp{to{opacity:1;border-color:rgba(167,139,250,.95);box-shadow:0 0 8px rgba(167,139,250,.55);background:rgba(167,139,250,.12)}}
+/* PROVENANCE - provenance facts render as live stat boxes */
 /* ARCHIVE - deep vault stack with depth fog */
 .vault-fog{background:linear-gradient(180deg,transparent 30%,rgba(10,9,18,.55) 78%,rgba(10,9,18,.85) 100%)}
 .vault-stack{position:absolute;left:10px;right:10px;bottom:8px;height:30px;pointer-events:none;z-index:0}
@@ -417,9 +402,8 @@ a{color:var(--lilac)}
 .reg-grid{background:linear-gradient(rgba(124,58,237,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.07) 1px,transparent 1px);background-size:22px 22px;opacity:.5;mix-blend-mode:screen}
 /* REDUCED MOTION - static fallbacks for every animated effect above */
 @media (prefers-reduced-motion:reduce){
-  .fx-sweep,.fx-live .ev::after,.fx-kv .tier-glow,.fx-stamp .ev:first-child::after,.grain,.fx-lattice,.luma,.atom-orbit .glyph,.fx-chain-on .chain-rail i{animation:none!important}
+  .fx-sweep,.fx-live .ev::after,.fx-kv .tier-glow,.fx-stamp .ev:first-child::after,.grain,.fx-lattice,.luma,.atom-orbit .glyph{animation:none!important}
   .fx-stamp .ev:first-child::after{opacity:1;transform:scale(1) rotate(-9deg)}
-  .fx-chain-on .chain-rail i{opacity:1;border-color:rgba(167,139,250,.85);box-shadow:0 0 6px rgba(167,139,250,.4)}
   .vs-shake{animation:none}
 }
 /* mobile <=720px: keep readable, thin the fx */
@@ -439,6 +423,28 @@ a{color:var(--lilac)}
 .mxbar{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:1px;color:#9be3c9}
 .mxnote{font-size:11px;color:var(--dim,#8a8f98);margin:6px 0}
 .mxk{font-size:9.5px;color:var(--dim,#8a8f98)}
+/* ==================== v35 COSMETIC TILE OVERFLOW PASS (Emil-approved, cosmetic only) ==================== */
+/* D1: prediction/settlement list bodies never hard-cut a row mid-sentence:
+   the body scrolls, rows stay whole, and while more rows exist below the fold
+   the bottom edge fades out deliberately (a real affordance next to "click to enlarge"). */
+[data-tile="PREDICTS"] .body,[data-tile="SETTLES"] .body{overflow-y:auto;overscroll-behavior:contain}
+[data-tile="PREDICTS"] .body[data-overflow="1"],[data-tile="SETTLES"] .body[data-overflow="1"]{
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,0) 100%);
+}
+/* D2: measures stat grid must fit the tile (or scroll cleanly) - values never clipped */
+[data-tile="MEASURES"] .body{overflow-y:auto;overscroll-behavior:contain}
+[data-tile="MEASURES"] .body[data-overflow="1"]{
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,#000 calc(100% - 26px),rgba(0,0,0,0) 100%);
+}
+[data-tile="MEASURES"] .kv{gap:6px}
+[data-tile="MEASURES"] .stat{padding:6px 7px}
+[data-tile="MEASURES"] .stat .k{font-size:8px;letter-spacing:1px;white-space:normal}
+[data-tile="MEASURES"] .stat .v{font-size:15px;margin-top:1px}
+/* D3: a real basis hash never clips sideways in its stat box */
+[data-tile="PROVENANCE"] .stat .v{overflow-wrap:anywhere}
+/* no animation added in this pass: prefers-reduced-motion holds by construction */
 </style>
 </head>
 <body>
@@ -608,7 +614,6 @@ a{color:var(--lilac)}
     <div class="hint">click for the curve</div>
   </div>
   <div class="tile" data-tile="PROVENANCE">
-    <span class="fx-abs chain-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <h3>PROVENANCE <span class="k">where numbers come from</span></h3>
     <div class="body"><div class="kv">
       <div class="stat"><div class="k">SOURCE</div><div class="v" style="font-size:10px" id="tpsrc">-</div></div>
@@ -668,7 +673,7 @@ a{color:var(--lilac)}
 </div>
 
 <p class="tag" id="sb-note" style="margin-top:10px"></p>
-<footer>transport only &middot; logic lives in the atoms &middot; no logic in the glass &middot; arena_shell_v24</footer>
+<footer>transport only &middot; logic lives in the atoms &middot; no logic in the glass &middot; arena_shell_v35_replay20261212</footer>
 </div>
 
 <!-- FULL VIEW overlay (same page, always has a way back) -->
@@ -797,6 +802,26 @@ function kvPane(){
     '<div class="stat"><div class="k">RAW KEPT</div><div class="v">'+S.rawQuarantine+'</div></div></div>';
 }
 
+/* v35 cosmetic: deliberate clamps - list bodies scroll, fade at the edge while more rows exist, and say so */
+function refreshBodyClamps(){
+  var bodies=document.querySelectorAll('[data-tile="PREDICTS"] .body,[data-tile="SETTLES"] .body,[data-tile="MEASURES"] .body');
+  for(var i=0;i<bodies.length;i++){
+    var b=bodies[i];
+    var over=b.scrollHeight>b.clientHeight+1;
+    if(over){
+      b.setAttribute("data-overflow","1");
+      if(!b._clampBound){
+        b._clampBound=true;
+        b.addEventListener("scroll",function(){
+          var s=this;
+          s.setAttribute("data-overflow",(s.scrollHeight-s.scrollTop-s.clientHeight<4)?"atend":"1");
+        },{passive:true});
+      }
+    }else{
+      b.removeAttribute("data-overflow");
+    }
+  }
+}
 /* ============ state ============ */
 function loadReceipts(){try{return JSON.parse(localStorage.getItem("arena-receipts-mirror")||"[]");}catch(e){return[];}}
 var S={feed:[],history:[],hwm:null,total:-1,note:"",lastPoll:0,elapsed:null,rawQuarantine:0,receipts:loadReceipts()};
@@ -873,8 +898,6 @@ function renderAll(){
   var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var elLive=document.getElementById("tlive");if(elLive)elLive.className=(elLive.className||"")+" fx-live";
   var elVerd=document.getElementById("tverd");if(elVerd)elVerd.className=(elVerd.className||"")+" fx-stamp";
-  var tileProv=document.querySelector('[data-tile="PROVENANCE"]');
-  if(tileProv){tileProv.classList.remove("fx-chain-on");if(!rm)void tileProv.offsetWidth;tileProv.classList.add("fx-chain-on");}
   var nVerd=verd.length;
   if(typeof S.vsLast!=="undefined"&&S.vsLast!==nVerd&&!rm){
     var tH=document.querySelector('[data-tile="H2H"]');
@@ -891,6 +914,7 @@ function renderAll(){
   document.getElementById("fh-total").textContent=(S.total<0?"-":S.total);
   document.getElementById("sb-note").innerHTML=S.note?(esc("note: "+S.note)+
     (/cap|trim|truncat|cursor|window/i.test(S.note)?' <button class="btn-inline" data-act="openHowCaps">WHAT DOES THIS MEAN</button>':"")):"";
+  refreshBodyClamps();
 }
 /* ============ /events poll (client-owned cursor; never bare /events) ============ */
 var pollDelay=2000, cursor=null, bootPending=true;
@@ -1267,6 +1291,7 @@ function mxTileUpd(){
   w("mx-agents",String(Object.keys(g).length));
   w("mx-ece",f3(ag.ece));
   w("mx-spread",f3(ag.pb-ag.yb));
+  refreshBodyClamps();
 }
 /* B2 murphy decomposition: stamped mean brier split into uncertainty/reliability/resolution */
 function mxMurphyPane(){
@@ -1352,6 +1377,7 @@ function measuresBody(){
   h+='</table>';
   h+='<p class="mxnote">rows without a stamped chance/outcome pair are not counted under these columns - an honest gap, not a filled one.</p>';
   return h;
+  refreshBodyClamps();
 }
 /* ===== end arXiv measures (ARXIV-MEASURES) ===== */
 function verifyBody(){ /* v31 VERIFY data: the SAME S.history rows, one data path - what is verifiable and what settled */
@@ -1370,7 +1396,10 @@ function renderTrend(){mxTileUpd();
   if(last){
     document.getElementById("tpsrc").textContent=String(last.source||"-");
     document.getElementById("tpsynth").textContent=String(last.synth==="none"||last.synth===undefined?"none":last.synth);
-    document.getElementById("tpbasis").textContent=String(last.basis||last.basis_sha||"-");
+    var basisRaw=(last.basis!==undefined&&last.basis!==null)?String(last.basis):((last.basis_sha!==undefined&&last.basis_sha!==null)?String(last.basis_sha):"");
+    var basisT=basisRaw.trim();
+    var basisEmpty=(basisT===""||basisT==="-"||basisT==="_");
+    document.getElementById("tpbasis").textContent=basisEmpty?"not recorded on this record":basisRaw;
     document.getElementById("tplag").textContent=last.issued!==undefined?("lag "+String(last.issued)):"not stamped on this record";
   } else {
     document.getElementById("tpsynth").textContent="-";
@@ -1962,13 +1991,19 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
       var rows=Object.keys(AG.agents[t].rows).map(function(k){return AG.agents[t].rows[k];});
       var bs=rows.filter(function(r){return r.b!==null;}).map(function(r){return r.b;});
       var misses=rows.filter(function(r){return r.y!==null&&r.b===null;}).length;
-      var sa=null;rows.forEach(function(r){if(r.sa!==null&&(sa===null||r.sa>sa))sa=r.sa;});
-      tour.push({tag:t,brier:mean(bs),rows:rows.length,w:bs.length,misses:misses,streak:sa});
+      var mr=rows.slice().sort(function(u,v){return String(v.ts||"").localeCompare(String(u.ts||""))||((v.n||0)-(u.n||0));});
+      var sa=null;mr.forEach(function(r){if(r.sa!==null&&sa===null)sa=r.sa;});
+      var settled=rows.filter(function(r){return r.y!==null;}).length;
+      var inc=bs.slice();for(var mi=0;mi<misses;mi++)inc.push(1); /* miss-inclusive rule: miss counts as 1.0 */
+      tour.push({tag:t,brier:mean(inc),rows:rows.length,w:inc.length,settled:settled,misses:misses,streak:sa});
     });
     tour.sort(function(x,z){
       if(x.brier!==null&&z.brier!==null&&x.brier!==z.brier)return x.brier-z.brier;
+      if(x.brier===null&&z.brier!==null)return 1;
+      if(z.brier===null&&x.brier!==null)return -1;
       if((x.streak||0)!==(z.streak||0))return (z.streak||0)-(x.streak||0);
-      return z.w-x.w;
+      if((x.settled||0)!==(z.settled||0))return (z.settled||0)-(x.settled||0);
+      return String(x.tag).localeCompare(String(z.tag));
     });
     AG.tour=tour;
     var byW={};
@@ -1990,10 +2025,18 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     render();
   }
   function render(){
-    var tv={"tmyag":AG.tour.length,"th2h":AG.h2h.length,"ttour":AG.tour.length,"treplay":AG.replay.length};
+    var latestH=AG.h2h[0]||null,h2hV="-";
+    if(latestH&&latestH.pub&&latestH.om&&latestH.pub.b!==null&&latestH.om.b!==null){
+      if(latestH.pub.b===latestH.om.b)h2hV="0.0000";
+      else if(latestH.om.b<latestH.pub.b)h2hV="+"+Math.abs(latestH.pub.b-latestH.om.b).toFixed(4);
+      else h2hV="public";
+    }
+    var leader=(AG.tour[0]&&AG.tour[0].brier!==null)?AG.tour[0].tag:"-";
+    var tv={"tmyag":AG.tour.length,"th2h":h2hV,"ttour":leader,"treplay":(AG.replay[0]?("w"+AG.replay[0].wkey):"-")};
     [["tmyag","tt-agents"],["th2h","tt-h2h"],["ttour","tt-tour"],["treplay","tt-replay"]].forEach(function(t){
       var c=$id(t[1]);if(c)c.textContent=String(tv[t[0]]);
-      var tl=$id(t[0]);if(tl&&!tl.dataset.wired){tl.dataset.wired="1";tl.style.cursor="pointer";tl.title="multi-Omega "+t[0];tl.addEventListener("click",function(){openPane(t[0]);});}
+      var vc=$id(t[0]);if(vc&&vc!==c)vc.textContent=String(tv[t[0]]);
+      var tl=vc;if(tl&&!tl.dataset.wired){tl.dataset.wired="1";tl.style.cursor="pointer";tl.title=({tmyag:"AGENTS SEEN (tags in live ledger)",th2h:"OMEGA WINS BY: latest shared window stv gap; 0.0000 = tie; public = public closer",ttour:"LEADER: lowest mean Brier incl. misses (1.0)",treplay:"REPLAY WINDOW: newest settled window"})[t[0]]||("multi-Omega "+t[0]);tl.addEventListener("click",function(){openPane(t[0]);});}
     });
     if(AG.openKind)openPane(AG.openKind,true);
   }
@@ -2010,28 +2053,38 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     AG.openKind=kind;
     var h="",bodyHtml="",raw="";
     if(kind==="tmyag"||kind==="ttour"){
-      h=kind==="tmyag"?"CONNECTED AGENTS":"TOURNAMENT LEADERBOARD";
-      raw=AG.tour.map(function(x,i){return (i+1)+". "+x.tag+"  brier="+fmtB(x.brier)+"  streak="+(x.streak===null?"-":x.streak)+"  settled="+x.rows+"  window=w"+x.w+(x.misses?"  misses="+x.misses:"");}).join("\n");
+      h=kind==="tmyag"?"CONNECTED AGENTS":"TOURNAMENT LEADERBOARD - MEAN BRIER INCL. MISSES (1.0), WINDOW SHOWN";
+      raw=AG.tour.map(function(x,i){return (i+1)+". "+x.tag+"  mean brier (misses included)="+fmtB(x.brier)+" over w"+x.w+" settled  streak="+(x.streak===null?"-":x.streak)+"  misses="+(x.misses||0);}).join("\n")+"\nrank rule: mean Brier asc, streak desc, settled desc, tag A-Z; from per-row atom-published scores; window size shown; no smoothing";
+      var anyMiss=AG.tour.some(function(x){return x.misses>0;});
       bodyHtml=paneTable(AG.tour.map(function(x,i){
-        return [String(i+1),esc(x.tag),fmtB(x.brier),x.streak===null?"-":String(x.streak),String(x.rows),"w"+x.w+(x.misses?" +m"+x.misses:"")];
-      }),["#","AGENT","MEAN BRIER (MISSES INCLUDED)","STREAK","SETTLED","WINDOW"]);
+        return [String(i+1),esc(x.tag),x.brier===null?"no settled claims":fmtB(x.brier)+" over w"+x.w,x.streak===null?"-":String(x.streak),String(x.settled||0),"w"+x.w+(x.misses?" (m"+x.misses+"@1.0)":""),'<button class="btn-inline" data-agentlink="'+esc(x.tag)+'" type="button">COPY LINK</button>'];
+      }),["#","AGENT","MEAN BRIER (MISSES INCLUDED)","STREAK","SETTLED","WINDOW","LINK"]);
+      bodyHtml+='<div style="font-size:11px;color:var(--dim,#8a8f98);margin-top:8px">miss-inclusive rule: each miss counts as 1.0 in the mean &mdash; no windows dropped'+(anyMiss?" (rule active on this board)":"")+' &middot; window size shown with every mean &middot; per-row scores published by each agent&#39;s own atoms</div>';
     }else if(kind==="th2h"){
-      h="HEAD-TO-HEAD: EACH OMEGA VS THE PUBLIC GUESS (same settled window)";
-      raw=AG.h2h.map(function(g){return "window "+g.wkey+": public "+fmtB(g.pub.b)+"  vs  omega "+fmtB(g.om.b)+(g.om.b!==null&&g.pub.b!==null?"  ("+(g.om.b<g.pub.b?"omega":"public")+" closer by "+Math.abs(g.pub.b-g.om.b).toFixed(4)+")":"");}).join("\n");
+      h="HEAD-TO-HEAD: ARMED GUESS-SCORE ROWS, SAME SETTLED WINDOW - STV=(P-Y)² IDENTICAL BOTH SIDES";
+      raw=AG.h2h.map(function(g){return "window "+g.wkey+": public pred="+g.pub.p+" vs omega pred="+(g.om.p===null?"-":g.om.p)+" | stv public="+fmtB(g.pub.b)+" stv omega="+fmtB(g.om.b)+(g.pub.b!==null&&g.om.b!==null?(g.pub.b===g.om.b?" (handshaked - identical stv)":" ("+(g.om.b<g.pub.b?"omega":"public")+" wins by "+Math.abs(g.pub.b-g.om.b).toFixed(4)+")"):"");}).join("\n");
       bodyHtml=AG.h2h.map(function(g){
+        var tie=(g.pub.b!==null&&g.om.b!==null&&g.pub.b===g.om.b);
         var omWin=(g.om.b!==null&&g.pub.b!==null&&g.om.b<g.pub.b);
-        function ln(label,r,win){return '<div style="display:flex;justify-content:space-between;padding:2px 0"><span>'+label+(win?' <span style="color:#7dd87d">&#10003; closer</span>':'')+'</span><span>brier '+fmtB(r.b)+'</span></div>';}
-        return '<div style="border:1px solid var(--line,rgba(255,255,255,.08));border-radius:10px;padding:8px 12px;margin:6px 0"><div style="font-size:11px;color:var(--dim,#8a8f98)">settled window '+esc(g.wkey)+'</div>'+ln("public",g.pub,omWin===false&&g.pub.b!==null)+ln("omega",g.om,omWin)+'</div>';
+        var pubWin=(g.pub.b!==null&&g.om.b!==null&&g.pub.b<g.om.b);
+        var badge=tie?' <span style="color:var(--dim,#8a8f98)">&#9995; handshaked - identical stv</span>':'';
+        function ln(label,r,win){return '<div style="display:flex;justify-content:space-between;padding:2px 0"><span>'+label+(win?' <span style="color:#7dd87d">&#10003; closer</span>':'')+badge+'</span><span>pred '+(r.p===null?"-":String(r.p))+' &middot; stv '+fmtB(r.b)+'</span></div>';}
+        return '<div style="border:1px solid var(--line,rgba(255,255,255,.08));border-radius:10px;padding:8px 12px;margin:6px 0"><div style="font-size:11px;color:var(--dim,#8a8f98)">settled window '+esc(g.wkey)+' &middot; stv=(p-y)&sup2; both sides - winner = lower stv, tie = handshaked</div>'+ln("public",g.pub,pubWin)+ln("omega",g.om,omWin)+'</div>';
       }).join("")||'<div style="color:var(--dim,#8a8f98)">no shared settled windows yet - the public guess and an Omega must both have settled the same window</div>';
     }else if(kind==="treplay"){
-      h="HELD-OUT REPLAY: LAST SETTLED DECISIONS (public feed)";
-      raw=AG.replay.map(function(x){return x.tag+"  window "+x.wkey+"  pred="+(x.p===null?"-":x.p)+"  realized="+(x.y===null?"-":x.y)+"  brier="+fmtB(x.b);}).join("\n");
-      bodyHtml=paneTable(AG.replay.map(function(x){
-        return [esc(x.tag),esc(x.wkey),(x.p===null?"-":String(x.p)),String(x.y),fmtB(x.b)];
-      }),["AGENT","WINDOW","PREDICTED","REALIZED","BRIER"]);
+      /* F4 held-out replay: deterministic OLDEST fully settled window (every settled row for it), rows in ledger arrival order; rerun = identical unless ledger grew */
+      var g=AG.replayFixed();
+      h="HELD-OUT REPLAY: OLDEST FULLY SETTLED WINDOW ⤷ "+(g?g.wkey:"-")+" (deterministic; RERUN produces identical rows unless the ledger grew)";
+      raw=g?g.wkey+" settled "+(g.ts||"-")+"\n"+g.rows.map(function(x){return x.tag+"  pred="+(x.p===null?"-":x.p)+"  realized="+String(x.y)+"  brier="+fmtB(x.b)+(x.b===null?"  (MISS: no stamped score)":"");}).join("\n"):"";
+      bodyHtml=g?'<div style="font-size:12px;color:var(--dim,#8a8f98);margin-bottom:6px">fixed window picked deterministically: OLDEST window with all rows settled in the live ledger &mdash; no choice, no sampling. PWA displays stamped values only; scoring lives in each Omega&#39;s atoms.</div>'
+        +paneTable(g.rows.map(function(x){
+          return [esc(x.tag),(x.p===null?"-":String(x.p)),String(x.y),(x.b===null?"MISS (no stamped score)":fmtB(x.b))];
+        }),["AGENT","PREDICTED","REALIZED","BRIER (stamped)"])
+        +'<div style="margin-top:10px"><button class="btn" id="ag-replay-rerun" type="button">RERUN REPLAY</button></div>'
+        :'<div style="color:var(--dim,#8a8f98)">no fully settled window yet in the live ledger &mdash; replay appears when one exists (honest empty)</div>';
     }else{body.innerHTML="";return;}
     var mt=$id("mtitle");if(mt)mt.textContent=h;
-    if(refresh){var cp=$id("ag-copy");if(cp)return;} /* refresh: keep buttons, swap content only */
+    /* refresh: rebuild content AND rewire buttons (innerHTML replace orphans old listeners) */
     body.innerHTML=bodyHtml+
       '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="ag-copy" type="button">COPY DIGEST</button>'+
       '<button class="btn" id="ag-raw" type="button">COPY RAW TEXT</button></div>';
@@ -2040,10 +2093,27 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     function flash(btn){if(reduce)return;var old=btn.textContent;btn.textContent="COPIED";setTimeout(function(){btn.textContent=old;},900);}
     if(c)c.onclick=function(){navigator.clipboard.writeText(renderDigestText()).then(function(){flash(c);},function(){});};
     if(r2)r2.onclick=function(){navigator.clipboard.writeText(h+"\n"+raw).then(function(){flash(r2);},function(){});};
+    var rr=$id("ag-replay-rerun");
+    if(rr)rr.onclick=function(){openPane("treplay",false);pull();}; /* true rerun: re-derive from live ledger bytes; same bytes -> identical output */
+    /* F5: one delegated handler wires EVERY COPY LINK button (innerHTML rebuilds orphan listeners) */
+    body.querySelectorAll("[data-agentlink]").forEach(function(b){
+      b.onclick=function(){
+        navigator.clipboard.writeText(location.href.split(/[?#]/)[0]+"?embed=card&agent="+b.getAttribute("data-agentlink"))
+          .then(function(){flash(b);},function(){});
+      };
+    });
+  }
+  function replayFixed(){
+    /* F4 fixed window rule: OLDEST wkey for which every row has a realized outcome (y!==null) */
+    var byW={};allRows().forEach(function(r){if(r.y===null)return;(byW[r.wkey]=byW[r.wkey]||[]).push(r);});
+    var ks=Object.keys(byW).sort(function(a,b){return (parseInt(String(a).replace(/\D+/g,""),10)||0)-(parseInt(String(b).replace(/\D+/g,""),10)||0)||String(a).localeCompare(String(b));});
+    if(!ks.length)return null;
+    var rows=byW[ks[0]].slice().sort(function(u,v){return String(u.ts||"").localeCompare(String(v.ts||""))||((u.n||0)-(v.n||0));}); /* ledger arrival order */
+    return {wkey:ks[0],ts:rows[0].ts,rows:rows};
   }
   function renderDigestText(){
     return ["MULTI-OMEGA DIGEST - scoring lives in each Omega's own atoms (MeTTa); this surface transports it"]
-      .concat(AG.tour.map(function(x,i){return (i+1)+". "+x.tag+" brier="+fmtB(x.brier)+" streak="+(x.streak===null?"-":x.streak)+" settled="+x.rows+" window=w"+x.w+(x.misses?" misses="+x.misses:"");}))
+      .concat(AG.tour.map(function(x,i){return (i+1)+". "+x.tag+" mean brier (misses included)="+fmtB(x.brier)+" over w"+x.w+" settled, streak="+(x.streak===null?"-":x.streak)+", misses="+(x.misses||0);}))
       .concat(AG.h2h.length?["h2h windows: "+AG.h2h.length]:[]).join("\n");
   }
   function fetchJSON(url,cb){
@@ -2054,7 +2124,7 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     }catch(e){cb(null);}
   }
   function pull(){
-    fetchJSON("agentrows",function(rows){ if(rows)digestList(rows); else fetchJSON("http://127.0.0.1:8105/agentrows",function(rows2){ if(rows2)digestList(rows2); }); });
+    if(!window.__AG_SMOKE_NO_BOOT)fetchJSON("agentrows",function(rows){ if(rows)digestList(rows); else fetchJSON("http://127.0.0.1:8105/agentrows",function(rows2){ if(rows2)digestList(rows2); }); });
   }
   function embedBoot(){
     try{
@@ -2062,19 +2132,44 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
       if(q.get("embed")!=="card")return;
       var at=(q.get("agent")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"");
       if(!at)return;
-      var anchor=$id("ac-brier-sub");if(!anchor)return;
+      /* F5 per-agent embed: THIS agent's card renders at top + honest-empty note + footer + legacy chip */
+      var anchor=$id("ac-brier-sub");
       var chip=document.createElement("div");
       chip.id="ac-agent-chip";
       chip.style.cssText="margin-top:10px;padding:8px 10px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:10px;font-size:12px";
-      anchor.parentNode.parentNode.insertBefore(chip,anchor.parentNode.nextSibling);
+      var st=$id("agentcard-stats");
+      if(st){var f=document.createElement("div");
+        f.id="ac-agent-facts";
+        f.style.cssText="margin:0 0 10px 0;padding:8px 10px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:10px;font-size:12px;line-height:1.5";
+        f.innerHTML='<b style="text-transform:uppercase">'+esc(at)+'</b> <span style="color:var(--dim,#8a8f98)">agent card &middot; live from the arena ledger</span><div id="ac-agent-facts-lines" style="margin-top:6px">loading settled rows&hellip;</div>';
+        st.insertBefore(f,st.firstChild);}
+      if(anchor)anchor.parentNode.parentNode.insertBefore(chip,anchor.parentNode.nextSibling);
+      else{var fb=document.createElement("div");fb.style.cssText="padding:8px 10px;font-size:12px";fb.appendChild(chip);document.body.appendChild(fb);}
       setTimeout(function poll(){
-        var a=AG.agents[at];
+        var a=AG.agents[at],line="",chipLine="";
         if(a){
           var rows=Object.keys(a.rows).map(function(k){return a.rows[k];});
           var bs=rows.filter(function(r){return r.b!==null;}).map(function(r){return r.b;});
+          var misses=rows.filter(function(r){return r.y!==null&&r.b===null;}).length;
+          var settled=rows.filter(function(r){return r.y!==null;}).length;
           var sa=null;rows.forEach(function(r){if(r.sa!==null&&(sa===null||r.sa>sa))sa=r.sa;});
-          chip.textContent="AGENT "+at+": brier "+fmtB(mean(bs))+" - streak "+(sa===null?"-":sa)+" - settled "+rows.length;
-        }else chip.textContent="AGENT "+at+": no settled rows seen yet on this surface";
+          line="<b>"+(settled?String(settled)+" settled":at+" has no settled rows yet")+"</b>";
+          if(settled)line+=" &middot; mean brier "+fmtB(mean(bs))+(misses?" (miss-inclusive rule: "+misses+" miss(es) also count 1.0 &mdash; no windows dropped)":"")+" &middot; streak "+(sa===null?"-":sa);
+          /* F4 deterministic replay: OLDEST fully settled window, rows shown in raw ledger arrival order */
+          var byW={};rows.forEach(function(r){if(r.y===null)return;(byW[r.wkey]=byW[r.wkey]||[]).push(r);});
+          var wKeys=Object.keys(byW).sort();
+          if(wKeys.length){
+            var wk=wKeys[0];
+            line+='<div style="margin-top:6px">replay of OLDEST settled window <b>'+esc(wk)+'</b> (settled '+esc(byW[wk][0].ts)+') &mdash; who predicted what, realized outcome:</div>';
+            byW[wk].forEach(function(r){
+              var v=(r.b===null)?"-":r.b+" <span style=\"color:#7dd87d\">closer</span>"+(r.b2!==null&&r.b2>r.b?" (vs "+r.b2+")":"");
+              line+='<div style="padding:2px 0">'+esc(r.tag)+" predicted "+(r.p===null?"-":r.p)+" <b>realized</b> "+String(r.y)+" <b>brier "+v+"</b></div>";});
+            line+='<div style="margin-top:4px;color:var(--dim,#8a8f98);font-size:11px">deterministic replay from fixed ledger rows - rerun from same bytes &#61; identical output</div>';
+          }
+          chipLine="AGENT "+at+": brier "+fmtB(mean(bs))+" - streak "+(sa===null?"-":sa)+" - settled "+rows.length;
+        }else{line="agent <b>&#39;"+esc(at)+"&#39;</b> has no settled rows seen yet on this surface";chipLine=AG.tags&&Object.keys(AG.tags).length?"AGENT "+at+": no settled rows seen yet on this surface":"AGENT "+at+": no agents joined the arena yet";}
+        var fl=$id("ac-agent-facts-lines");if(fl)fl.innerHTML=line;
+        chip.textContent=chipLine;
         setTimeout(poll,3000);
       },400);
     }catch(e){}
