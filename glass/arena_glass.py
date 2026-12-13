@@ -929,10 +929,24 @@ class GlassHandler(BaseHTTPRequestHandler):
         s = fmt % args
         if " 200 -" in s or " 304 -" in s:
             return
+        # v36 attribution fields (audit follow-up): peer + forwarding header +
+        # short UA so future hostile traffic can be characterized. Tailscale's
+        # edge may not forward the real client IP (privacy by design) - when
+        # X-Forwarded-For is absent the peer is the edge relay itself.
+        peer = "-"
+        xff = "-"
+        ua = "-"
+        try:
+            peer = "{}:{}".format(self.client_address[0],
+                                  self.client_address[1])
+            xff = (self.headers.get("X-Forwarded-For") or "-")[:80]
+            ua = (self.headers.get("User-Agent") or "-")[:100]
+        except Exception:
+            pass
         try:
             with open(LOG_FILE, "a", encoding="utf-8") as f:
-                f.write("{} {}\n".format(datetime.now(timezone.utc).isoformat(),
-                                         fmt % args))
+                f.write("{} {} | peer={} xff={} ua=\"{}\"\n".format(
+                    datetime.now(timezone.utc).isoformat(), s, peer, xff, ua))
         except Exception:
             pass
 
