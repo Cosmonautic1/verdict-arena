@@ -2124,7 +2124,14 @@ document.getElementById("fv-close").addEventListener("click",closeFullView);
     }catch(e){cb(null);}
   }
   function pull(){
-    if(!window.__AG_SMOKE_NO_BOOT)fetchJSON("agentrows",function(rows){ if(rows)digestList(rows); else fetchJSON("http://127.0.0.1:8105/agentrows",function(rows2){ if(rows2)digestList(rows2); }); });
+    /* v35 fix: this deck digests ledger events from the glass it is served by
+       (window.__cardIngest already feeds it via ingest()). The old call polled
+       a nonexistent /agentrows route (404 every 20s, 2600+ logged) with a
+       hardcoded localhost fallback - removed. Replay data comes from
+       /arena/replay, stamped rows from the standard events stream. */
+    if(!window.__AG_SMOKE_NO_BOOT)fetchJSON("arena/replay",function(rows){
+      if(rows && rows.ok && rows.lines) digestList(rows.lines.map(function(l){ return {raw:l}; }));
+    });
   }
   function embedBoot(){
     try{
